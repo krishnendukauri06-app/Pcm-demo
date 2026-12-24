@@ -181,7 +181,7 @@
     /* =========================================================================
        PESTGUARD 377 — COMPLETE APPLICATION LOGIC
        ========================================================================= */
-    const STORAGE_KEY = 'pestguard377_v5_state';
+    const STORAGE_KEY = 'pestguard377_v6_state';
     const DEFAULT_REGIONS = ['North', 'East', 'West', 'South', 'Central', 'Sri Lanka'];
     const DEFAULT_AREAS = [
       'Audi',
@@ -237,9 +237,10 @@
           rmReportIssue: { label: '+ Submit Issue (Select Assigned Unit)', visible: true },
           submitAudit: { label: '+ Submit Vendor Audit', visible: true },
           acceptSchedule: { label: 'Accept', visible: true },
-          rescheduleSchedule: { label: 'Reschedule', visible: true },
+          denySchedule: { label: 'Deny', visible: true },
+          rescheduleSchedule: { label: 'Propose New Date', visible: true },
           serviceDone: { label: 'Service Done', visible: true },
-          notDone: { label: 'Not Done', visible: true },
+          notDone: { label: 'Service Missed', visible: true },
           resolveIssue: { label: 'Resolve & Close', visible: true },
           closeAudit: { label: 'Record Closure', visible: true }
         },
@@ -321,27 +322,32 @@
         {
           id: 'sch_1', unitId: 'u_unit_kol', vendorId: 'u_ven_pci', month: curMonth,
           date: `${curMonth}-05`, status: 'Done', completionDate: `${curMonth}-05`,
-          techPhoto: null, recordPhoto: null, notes: 'Routine gel baiting and rodent station check completed.'
+          techPhoto: null, recordPhoto: null, notes: 'Routine gel baiting and rodent station check completed.',
+          denialReason: '', missedReason: ''
         },
         {
           id: 'sch_2', unitId: 'u_unit_kol', vendorId: 'u_ven_pci', month: curMonth,
           date: `${curMonth}-12`, status: 'Missed', completionDate: null,
-          techPhoto: null, recordPhoto: null, notes: 'Technician did not arrive within slot.'
+          techPhoto: null, recordPhoto: null, notes: '',
+          denialReason: '', missedReason: 'Technician did not arrive within scheduled slot.'
         },
         {
           id: 'sch_3', unitId: 'u_unit_kol', vendorId: 'u_ven_pci', month: curMonth,
           date: daysFromNow(3), status: 'Proposed', completionDate: null,
-          techPhoto: null, recordPhoto: null, notes: 'Scheduled monthly deep treatment.'
+          techPhoto: null, recordPhoto: null, notes: 'Scheduled monthly deep treatment.',
+          denialReason: '', missedReason: ''
         },
         {
           id: 'sch_4', unitId: 'u_unit_mum', vendorId: 'u_ven_ren', month: curMonth,
           date: `${curMonth}-08`, status: 'Done', completionDate: `${curMonth}-08`,
-          techPhoto: null, recordPhoto: null, notes: 'All kitchen & auditorium traps inspected.'
+          techPhoto: null, recordPhoto: null, notes: 'All kitchen & auditorium traps inspected.',
+          denialReason: '', missedReason: ''
         },
         {
           id: 'sch_5', unitId: 'u_unit_del', vendorId: 'u_ven_pci', month: curMonth,
           date: daysFromNow(5), status: 'Accepted', completionDate: null,
-          techPhoto: null, recordPhoto: null, notes: 'Unit confirmed morning 8 AM slot.'
+          techPhoto: null, recordPhoto: null, notes: 'Unit confirmed morning 8 AM slot.',
+          denialReason: '', missedReason: ''
         }
       ];
 
@@ -569,6 +575,18 @@
       return state.users.filter(u => u.role === ROLES.VENDOR && (u.unitIds || []).includes(unitId));
     }
 
+    function getScheduleAlertCount(user = currentUser) {
+      if (!user) return 0;
+      const scoped = getScopedSchedules(user);
+      if (user.role === ROLES.UNIT) {
+        return scoped.filter(s => s.status === 'Proposed').length;
+      }
+      if (user.role === ROLES.VENDOR) {
+        return scoped.filter(s => s.status === 'Missed' || s.status === 'Denied').length;
+      }
+      return 0;
+    }
+
     // ==================== LOGIN & DEMO ACCOUNTS ====================
     function renderDemoAccounts() {
       const container = document.getElementById('demoAccountsList');
@@ -674,21 +692,24 @@
 
       const uiCfg = getUiConfig();
       const openAuditsCount = getScopedAudits(currentUser, true).filter(a => a.status === 'Open').length;
+      const schAlertCount = getScheduleAlertCount(currentUser);
 
       const navItems = [];
       (uiCfg.menuItems || []).forEach(item => {
         if (!item.visible) return;
         if (item.id === 'reports' && ![ROLES.ADMIN, ROLES.PAN_INDIA, ROLES.RM].includes(currentUser.role)) return;
         if (item.id === 'admin' && currentUser.role !== ROLES.ADMIN) return;
+        let badge = null;
+        if (item.id === 'audits' && openAuditsCount > 0) badge = openAuditsCount;
+        if (item.id === 'schedules' && schAlertCount > 0) badge = schAlertCount;
         navItems.push({
           id: item.id,
           label: item.label,
-          badge: item.id === 'audits' && openAuditsCount > 0 ? openAuditsCount : null,
+          badge,
           icon: BUILTIN_ICONS[item.id] || BUILTIN_ICONS.custom
         });
       });
 
-      // Dedicated Admin Edit Mapping option (always available to Admin)
       if (currentUser.role === ROLES.ADMIN) {
         navItems.push({
           id: 'editMapping',
@@ -706,7 +727,7 @@
               <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">${item.icon}</svg>
               <span class="truncate">${escapeHtml(item.label)}</span>
             </span>
-            ${item.badge ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${isActive ? 'bg-white text-indigo-700' : 'bg-sky-500 text-white'}">${item.badge}</span>` : ''}
+            ${item.badge ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${isActive ? 'bg-white text-indigo-700' : 'bg-amber-500 text-white'}">${item.badge}</span>` : ''}
           </button>
         `;
       }).join('');
@@ -775,6 +796,8 @@
 
       const doneCount = schedules.filter(s => s.status === 'Done').length;
       const missedCount = schedules.filter(s => s.status === 'Missed').length;
+      const proposedCount = schedules.filter(s => s.status === 'Proposed').length;
+      const deniedCount = schedules.filter(s => s.status === 'Denied').length;
       const openIssues = issues.filter(i => i.status === 'Open').length;
       const openAudits = audits.filter(a => a.status === 'Open').length;
       const escIssues = issues.filter(i => i.status === 'Open' && calcAgeDays(i.createdAt) > 30).length;
@@ -799,6 +822,34 @@
             <div class="text-xs sm:text-sm text-purple-900">
               <span class="font-bold">Pan-India 30-Day Escalation Filter Active:</span> In live Issues & Audits views, you only see unclosed items escalated past 30 days. For full all-region monthly data, visit <button onclick="navigateTo('reports')" class="underline font-semibold">Monthly Email Reports</button>.
             </div>
+          </div>
+        `;
+      }
+
+      if (currentUser.role === ROLES.UNIT && proposedCount > 0) {
+        html += `
+          <div class="mb-5 p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-3 flex-wrap">
+            <div class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/></svg>
+              <div class="text-xs sm:text-sm text-amber-950">
+                <span class="font-bold">Schedule Confirmation Needed:</span> You have <strong>${proposedCount} vendor-proposed service date(s)</strong> awaiting your Accept or Deny response.
+              </div>
+            </div>
+            <button onclick="navigateTo('schedules', 'Proposed')" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shrink-0">Review Schedules</button>
+          </div>
+        `;
+      }
+
+      if (currentUser.role === ROLES.VENDOR && (missedCount > 0 || deniedCount > 0)) {
+        html += `
+          <div class="mb-5 p-4 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-3 flex-wrap">
+            <div class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-rose-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/></svg>
+              <div class="text-xs sm:text-sm text-rose-950">
+                <span class="font-bold">Vendor Schedule Notification:</span> You have <strong>${missedCount} Missed</strong> and <strong>${deniedCount} Denied</strong> service schedule(s). Please propose new replacement date(s) for Unit confirmation.
+              </div>
+            </div>
+            <button onclick="navigateTo('schedules', '${deniedCount > 0 ? 'Denied' : 'Missed'}')" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shrink-0">Reschedule Now</button>
           </div>
         `;
       }
@@ -888,25 +939,50 @@
       const all = getScopedSchedules();
       const filtered = activeFilter === 'all' ? all : all.filter(s => s.status === activeFilter);
       const canPropose = [ROLES.VENDOR, ROLES.ADMIN].includes(currentUser.role);
-      const canAction = [ROLES.UNIT, ROLES.ADMIN].includes(currentUser.role);
+      const canUnitAction = [ROLES.UNIT, ROLES.ADMIN].includes(currentUser.role);
 
       const btnPropose = getBtnCfg('proposeSchedule', 'Propose Service Dates (Max 4/mo)');
       const btnAccept = getBtnCfg('acceptSchedule', 'Accept');
-      const btnResched = getBtnCfg('rescheduleSchedule', 'Reschedule');
+      const btnDeny = getBtnCfg('denySchedule', 'Deny');
+      const btnResched = getBtnCfg('rescheduleSchedule', 'Propose New Date');
       const btnDone = getBtnCfg('serviceDone', 'Service Done');
-      const btnMissed = getBtnCfg('notDone', 'Not Done');
+      const btnMissed = getBtnCfg('notDone', 'Service Missed');
 
       const statusBadge = {
         Proposed: 'bg-amber-100 text-amber-800',
         Accepted: 'bg-indigo-100 text-indigo-800',
+        Denied: 'bg-orange-100 text-orange-800',
         Done: 'bg-emerald-100 text-emerald-800',
         Missed: 'bg-rose-100 text-rose-800'
       };
 
+      let bannerHtml = '';
+      if (currentUser.role === ROLES.UNIT) {
+        const pendingCount = all.filter(s => s.status === 'Proposed').length;
+        if (pendingCount > 0) {
+          bannerHtml = `
+            <div class="mb-4 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs sm:text-sm text-amber-950 font-medium">
+              <strong>Notification:</strong> ${pendingCount} service schedule(s) proposed by Vendor awaiting your confirmation (Accept or Deny with reason).
+            </div>
+          `;
+        }
+      } else if (currentUser.role === ROLES.VENDOR) {
+        const missedList = all.filter(s => s.status === 'Missed');
+        const deniedList = all.filter(s => s.status === 'Denied');
+        if (missedList.length > 0 || deniedList.length > 0) {
+          bannerHtml = `
+            <div class="mb-4 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-xs sm:text-sm text-rose-950 font-medium">
+              <strong>Action Required:</strong> ${missedList.length} Missed service(s) and ${deniedList.length} Denied schedule(s). Only Vendor can propose replacement dates for Unit confirmation.
+            </div>
+          `;
+        }
+      }
+
       const html = `
+        ${bannerHtml}
         <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
           <div class="flex flex-wrap gap-1.5">
-            ${['all', 'Proposed', 'Accepted', 'Done', 'Missed'].map(f => `
+            ${['all', 'Proposed', 'Accepted', 'Denied', 'Done', 'Missed'].map(f => `
               <button onclick="navigateTo('schedules', '${f}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition ${activeFilter === f ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'}">
                 ${f === 'all' ? 'All Schedules' : f}
               </button>
@@ -928,7 +1004,7 @@
                   <th class="px-5 py-3 font-semibold">Unit & Region</th>
                   <th class="px-5 py-3 font-semibold">Vendor</th>
                   <th class="px-5 py-3 font-semibold">Scheduled Date</th>
-                  <th class="px-5 py-3 font-semibold">Status</th>
+                  <th class="px-5 py-3 font-semibold">Status & Remarks</th>
                   <th class="px-5 py-3 font-semibold">Proof Photos</th>
                   <th class="px-5 py-3 font-semibold text-right">Actions</th>
                 </tr>
@@ -938,7 +1014,7 @@
                   const unit = getUserById(s.unitId);
                   const vendor = getUserById(s.vendorId);
                   return `
-                    <tr class="${s.status === 'Missed' ? 'bg-rose-50/40' : 'hover:bg-slate-50/70'}">
+                    <tr class="${s.status === 'Missed' ? 'bg-rose-50/40' : s.status === 'Denied' ? 'bg-orange-50/40' : 'hover:bg-slate-50/70'}">
                       <td class="px-5 py-3.5">
                         <div class="font-semibold text-slate-900">${escapeHtml(unit ? unit.name : 'Unknown')}</div>
                         <div class="text-xs text-slate-500">${escapeHtml(unit ? unit.region : '')}</div>
@@ -950,6 +1026,8 @@
                       </td>
                       <td class="px-5 py-3.5">
                         <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${statusBadge[s.status] || 'bg-slate-100 text-slate-700'}">${escapeHtml(s.status)}</span>
+                        ${s.denialReason ? `<div class="text-[11px] text-orange-800 font-medium mt-1 max-w-xs"><strong>Denial Reason:</strong> ${escapeHtml(s.denialReason)}</div>` : ''}
+                        ${s.missedReason ? `<div class="text-[11px] text-rose-800 font-medium mt-1 max-w-xs"><strong>Missed Reason:</strong> ${escapeHtml(s.missedReason)}</div>` : ''}
                         ${s.notes ? `<div class="text-[11px] text-slate-500 mt-1 max-w-xs truncate" title="${escapeHtml(s.notes)}">${escapeHtml(s.notes)}</div>` : ''}
                       </td>
                       <td class="px-5 py-3.5">
@@ -961,16 +1039,19 @@
                       </td>
                       <td class="px-5 py-3.5 text-right">
                         <div class="flex justify-end gap-1.5 flex-wrap">
-                          ${canAction && s.status === 'Proposed' ? `
+                          ${canUnitAction && s.status === 'Proposed' ? `
                             ${btnAccept.visible ? `<button onclick="acceptSchedule('${s.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">${escapeHtml(btnAccept.label)}</button>` : ''}
-                            ${btnResched.visible ? `<button onclick="openRescheduleModal('${s.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">${escapeHtml(btnResched.label)}</button>` : ''}
+                            ${btnDeny.visible ? `<button onclick="openDenyScheduleModal('${s.id}')" class="px-2.5 py-1 rounded-lg bg-orange-100 hover:bg-orange-200 text-orange-800 text-xs font-semibold">${escapeHtml(btnDeny.label)}</button>` : ''}
                           ` : ''}
-                          ${canAction && (s.status === 'Accepted' || s.status === 'Proposed') ? `
+                          ${canUnitAction && s.status === 'Accepted' ? `
                             ${btnDone.visible ? `<button onclick="openMarkDoneModal('${s.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">${escapeHtml(btnDone.label)}</button>` : ''}
-                            ${btnMissed.visible ? `<button onclick="markScheduleMissed('${s.id}')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-semibold">${escapeHtml(btnMissed.label)}</button>` : ''}
+                            ${btnMissed.visible ? `<button onclick="openMarkMissedModal('${s.id}')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-semibold">${escapeHtml(btnMissed.label)}</button>` : ''}
                           ` : ''}
-                          ${(canAction || canPropose) && s.status === 'Missed' && btnResched.visible ? `
-                            <button onclick="openRescheduleModal('${s.id}')" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold">${escapeHtml(btnResched.label)} Missed</button>
+                          ${canPropose && (s.status === 'Missed' || s.status === 'Denied') && btnResched.visible ? `
+                            <button onclick="openRescheduleModal('${s.id}')" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold">${escapeHtml(btnResched.label)}</button>
+                          ` : ''}
+                          ${currentUser.role === ROLES.UNIT && (s.status === 'Missed' || s.status === 'Denied') ? `
+                            <span class="text-[11px] font-medium text-slate-400 italic">Awaiting Vendor new date</span>
                           ` : ''}
                         </div>
                       </td>
@@ -1060,13 +1141,16 @@
             completionDate: null,
             techPhoto: null,
             recordPhoto: null,
-            notes
+            notes,
+            denialReason: '',
+            missedReason: ''
           });
         });
         saveState();
         closeModal();
+        renderSidebar();
         renderSchedules();
-        showToast(`${dates.length} service date(s) proposed.`);
+        showToast(`${dates.length} service date(s) proposed. Notification sent to Unit.`);
       };
     };
 
@@ -1074,43 +1158,116 @@
       const s = state.schedules.find(x => x.id === id);
       if (!s) return;
       s.status = 'Accepted';
+      s.denialReason = '';
       saveState();
+      renderSidebar();
       renderSchedules();
       showToast('Service schedule accepted.');
     };
 
-    window.markScheduleMissed = function(id) {
-      showConfirm('Mark Service as Not Done (Missed)?', 'This will flag the service in red and allow rescheduling.', () => {
-        const s = state.schedules.find(x => x.id === id);
-        if (!s) return;
-        s.status = 'Missed';
-        s.completionDate = null;
-        saveState();
-        renderSchedules();
-        showToast('Service flagged as Missed.', 'warning');
-      });
-    };
-
-    window.openRescheduleModal = function(id) {
+    window.openDenyScheduleModal = function(id) {
       const s = state.schedules.find(x => x.id === id);
       if (!s) return;
       openModal(`
         <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-          <h3 class="font-bold text-slate-900">Reschedule Service Visit</h3>
+          <h3 class="font-bold text-slate-900">Deny Proposed Schedule</h3>
           <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
         </div>
-        <form id="reschedForm" class="p-6 space-y-4">
+        <form id="denyForm" class="p-6 space-y-4">
+          <p class="text-xs text-slate-600">Provide a reason for denying the proposed date (<strong>${escapeHtml(s.date)}</strong>). A notification with your reason will be sent to the Vendor to propose a new date.</p>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">New Service Date</label>
-            <input type="date" id="reschedDate" required value="${s.date}" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Reason / Notes</label>
-            <input type="text" id="reschedNotes" value="${escapeHtml(s.notes || '')}" placeholder="Reason for rescheduling" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Reason for Denial *</label>
+            <textarea id="denyReasonInput" required rows="3" placeholder="e.g., Unit has special event on this date; please schedule on weekday morning." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea>
           </div>
           <div class="flex justify-end gap-2">
             <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-medium">Cancel</button>
-            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Save New Date</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-sm font-semibold">Submit Denial</button>
+          </div>
+        </form>
+      `, 'max-w-md');
+
+      document.getElementById('denyForm').onsubmit = (e) => {
+        e.preventDefault();
+        const reason = document.getElementById('denyReasonInput').value.trim();
+        if (!reason) {
+          showToast('Reason for denial is mandatory.', 'error');
+          return;
+        }
+        s.status = 'Denied';
+        s.denialReason = reason;
+        saveState();
+        closeModal();
+        renderSidebar();
+        renderSchedules();
+        showToast('Schedule denied. Notification with reason sent to Vendor.', 'warning');
+      };
+    };
+
+    window.openMarkMissedModal = function(id) {
+      const s = state.schedules.find(x => x.id === id);
+      if (!s) return;
+      openModal(`
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+          <h3 class="font-bold text-slate-900">Mark Service as Missed</h3>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+        </div>
+        <form id="missedForm" class="p-6 space-y-4">
+          <p class="text-xs text-slate-600">Provide a mandatory reason for marking the scheduled service (<strong>${escapeHtml(s.date)}</strong>) as Missed. A notification will be sent to the Vendor to propose a replacement date.</p>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Reason for Missed Service *</label>
+            <textarea id="missedReasonInput" required rows="3" placeholder="e.g., Technician did not arrive within the confirmed time slot." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea>
+          </div>
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-medium">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">Mark Service Missed</button>
+          </div>
+        </form>
+      `, 'max-w-md');
+
+      document.getElementById('missedForm').onsubmit = (e) => {
+        e.preventDefault();
+        const reason = document.getElementById('missedReasonInput').value.trim();
+        if (!reason) {
+          showToast('Reason is mandatory to mark a service as Missed.', 'error');
+          return;
+        }
+        s.status = 'Missed';
+        s.completionDate = null;
+        s.missedReason = reason;
+        saveState();
+        closeModal();
+        renderSidebar();
+        renderSchedules();
+        showToast('Service marked Missed. Notification sent to Vendor.', 'warning');
+      };
+    };
+
+    window.openRescheduleModal = function(id) {
+      if (![ROLES.VENDOR, ROLES.ADMIN].includes(currentUser.role)) {
+        showToast('Only Vendor can choose a replacement date.', 'error');
+        return;
+      }
+      const s = state.schedules.find(x => x.id === id);
+      if (!s) return;
+      openModal(`
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+          <h3 class="font-bold text-slate-900">Propose Replacement Service Date</h3>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+        </div>
+        <form id="reschedForm" class="p-6 space-y-4">
+          ${s.denialReason ? `<div class="p-3 rounded-xl bg-orange-50 border border-orange-200 text-xs text-orange-900"><strong>Unit Denial Reason:</strong> ${escapeHtml(s.denialReason)}</div>` : ''}
+          ${s.missedReason ? `<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900"><strong>Unit Missed Reason:</strong> ${escapeHtml(s.missedReason)}</div>` : ''}
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">New Proposed Service Date *</label>
+            <input type="date" id="reschedDate" required value="${daysFromNow(2)}" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Vendor Notes</label>
+            <input type="text" id="reschedNotes" value="${escapeHtml(s.notes || '')}" placeholder="e.g., Replacement visit scheduled as requested" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-medium">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Send to Unit for Confirmation</button>
           </div>
         </form>
       `, 'max-w-md');
@@ -1120,12 +1277,15 @@
         const newDate = document.getElementById('reschedDate').value;
         s.date = newDate;
         s.month = newDate.slice(0, 7);
-        s.status = 'Accepted';
+        s.status = 'Proposed';
+        s.denialReason = '';
+        s.missedReason = '';
         s.notes = document.getElementById('reschedNotes').value.trim();
         saveState();
         closeModal();
+        renderSidebar();
         renderSchedules();
-        showToast('Service rescheduled.');
+        showToast('New date proposed. Notification sent to Unit for confirmation.');
       };
     };
 
@@ -1217,7 +1377,7 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Completion Remarks</label>
-            <input type="text" id="doneNotes" value="${escapeHtml(s.notes || '')}" placeholder="e.g., Chemicals applied as per SOP" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+            <input type="text" id="doneNotes" value="" placeholder="e.g., Chemicals applied as per SOP" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm placeholder:text-slate-400" />
           </div>
           <div class="flex justify-end gap-2">
             <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-medium">Cancel</button>
@@ -1259,6 +1419,7 @@
         s.notes = document.getElementById('doneNotes').value.trim();
         saveState();
         closeModal();
+        renderSidebar();
         renderSchedules();
         showToast('Service marked Done with stamped photos!');
       };
@@ -1895,11 +2056,11 @@
       const units = getScopedUnits();
       const unitIds = new Set(units.map(u => u.id));
       const missed = state.schedules.filter(s => unitIds.has(s.unitId) && s.month === reportMonth && s.status === 'Missed');
-      const headers = ['Unit Name', 'Region', 'Vendor', 'Missed Date', 'Notes'];
+      const headers = ['Unit Name', 'Region', 'Vendor', 'Missed Date', 'Missed Reason'];
       const data = missed.map(s => {
         const u = getUserById(s.unitId);
         const v = getUserById(s.vendorId);
-        return [u ? u.name : '', u ? u.region : '', v ? v.name : '', s.date, s.notes || ''];
+        return [u ? u.name : '', u ? u.region : '', v ? v.name : '', s.date, s.missedReason || s.notes || ''];
       });
       downloadCSV(`Missed_Services_${reportMonth}.csv`, headers, data);
     };
@@ -2477,9 +2638,10 @@
         const btnLabels = {
           proposeSchedule: 'Schedules: Propose Dates Button',
           acceptSchedule: 'Schedules: Accept Button',
-          rescheduleSchedule: 'Schedules: Reschedule Button',
+          denySchedule: 'Schedules: Deny Button',
+          rescheduleSchedule: 'Schedules: Vendor Propose New Date Button',
           serviceDone: 'Schedules: Service Done Button',
-          notDone: 'Schedules: Not Done Button',
+          notDone: 'Schedules: Service Missed Button',
           reportIssue: 'Issues: Unit Report Issue Button',
           rmReportIssue: 'Issues: RM Submit Issue Button',
           resolveIssue: 'Issues: Resolve & Close Button',
@@ -2718,7 +2880,6 @@
           <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
         </div>
         <form id="targetIdsForm" class="p-6 space-y-4 overflow-y-auto">
-          <!-- Admin Always Selected -->
           <div class="p-3.5 rounded-xl border border-indigo-200 bg-indigo-50/60">
             <div class="text-xs font-bold text-indigo-900 mb-2">Admin (Always Selected)</div>
             <div class="space-y-1.5">
@@ -2731,7 +2892,6 @@
             </div>
           </div>
 
-          <!-- Quick Select All / None -->
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="text-xs font-bold text-slate-700">Select Additional Roles / Individual IDs:</span>
             <div class="flex gap-2">
@@ -2740,7 +2900,6 @@
             </div>
           </div>
 
-          <!-- Role Groups -->
           <div class="space-y-3 max-h-72 overflow-y-auto scrollbar-thin pr-1">
             ${roleGroups.map(g => {
               const list = state.users.filter(u => u.role === g.role);
