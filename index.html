@@ -181,9 +181,9 @@
     /* =========================================================================
        PESTGUARD 377 — COMPLETE APPLICATION LOGIC
        ========================================================================= */
-    const STORAGE_KEY = 'pestguard377_v3_state';
-    const REGIONS = ['North', 'East', 'West', 'South', 'Central', 'Sri Lanka'];
-    const AREAS = [
+    const STORAGE_KEY = 'pestguard377_v5_state';
+    const DEFAULT_REGIONS = ['North', 'East', 'West', 'South', 'Central', 'Sri Lanka'];
+    const DEFAULT_AREAS = [
       'Audi',
       'Lobby',
       'Gents washroom',
@@ -201,7 +201,7 @@
       'Back area',
       'Other area'
     ];
-    const PEST_TYPES = ['Rodents', 'Cockroaches', 'Flies', 'Mosquitoes', 'Termites', 'Ants', 'Lizards', 'General'];
+    const DEFAULT_PEST_TYPES = ['Rodents', 'Cockroaches', 'Flies', 'Mosquitoes', 'Termites', 'Ants', 'Lizards', 'General'];
     const ROLES = {
       ADMIN: 'Admin',
       PAN_INDIA: 'Pan-India Head',
@@ -209,6 +209,49 @@
       UNIT: 'Unit Manager',
       VENDOR: 'Vendor'
     };
+
+    const BUILTIN_ICONS = {
+      dashboard: '<path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z"/>',
+      schedules: '<path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"/>',
+      issues: '<path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>',
+      audits: '<path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z"/>',
+      reports: '<path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"/>',
+      admin: '<path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z"/>',
+      editMapping: '<path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75"/>',
+      custom: '<path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 010 3.75H5.625a1.875 1.875 0 010-3.75z"/>'
+    };
+
+    function getDefaultUiConfig() {
+      return {
+        menuItems: [
+          { id: 'dashboard', label: 'Dashboard', title: 'Compliance Dashboard', subtitle: 'Real-time overview of your assigned units & compliance metrics', visible: true, custom: false, content: '' },
+          { id: 'schedules', label: 'Service Schedules', title: 'Service Schedules', subtitle: 'Monthly pest control visits, rescheduling & camera-stamped proof', visible: true, custom: false, content: '' },
+          { id: 'issues', label: 'Issues Tracker', title: 'Issues Tracker', subtitle: 'Unit pest incidents, vendor resolutions & 30-day escalation', visible: true, custom: false, content: '' },
+          { id: 'audits', label: 'Audits Tracker', title: 'Audits Tracker', subtitle: 'Vendor compliance audits, corrective actions & 30-day escalation', visible: true, custom: false, content: '' },
+          { id: 'reports', label: 'Monthly Email Reports', title: 'Monthly Email Reports', subtitle: 'End-of-Month automated summary & CSV dispatch center (No daily emails)', visible: true, custom: false, content: '' },
+          { id: 'admin', label: 'Admin & Hierarchy', title: 'Admin & Hierarchy', subtitle: 'Manage Company Emails, Multi-RM Unit Mapping, Vendors & Backups', visible: true, custom: false, content: '' }
+        ],
+        buttons: {
+          proposeSchedule: { label: 'Propose Service Dates (Max 4/mo)', visible: true },
+          reportIssue: { label: '+ Report Pest Issue', visible: true },
+          rmReportIssue: { label: '+ Submit Issue (Select Assigned Unit)', visible: true },
+          submitAudit: { label: '+ Submit Vendor Audit', visible: true },
+          acceptSchedule: { label: 'Accept', visible: true },
+          rescheduleSchedule: { label: 'Reschedule', visible: true },
+          serviceDone: { label: 'Service Done', visible: true },
+          notDone: { label: 'Not Done', visible: true },
+          resolveIssue: { label: 'Resolve & Close', visible: true },
+          closeAudit: { label: 'Record Closure', visible: true }
+        },
+        areas: [...DEFAULT_AREAS],
+        pestTypes: [...DEFAULT_PEST_TYPES],
+        regions: [...DEFAULT_REGIONS]
+      };
+    }
+
+    function cloneObj(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
 
     // Date Helpers
     function formatDate(d) {
@@ -305,14 +348,14 @@
       const issues = [
         {
           id: 'iss_1', unitId: 'u_unit_kol', vendorId: 'u_ven_pci',
-          area: 'Kitchen/Cafeteria', pestType: 'Rodents',
+          area: 'Concession area', pestType: 'Rodents',
           description: 'Rodent droppings observed behind dry storage racks. Urgent baiting required.',
           createdAt: daysAgo(42), status: 'Open', closedAt: null, resolution: '',
           photo: null, closurePhoto: null, submittedBy: 'Kolkata South City Unit'
         },
         {
           id: 'iss_2', unitId: 'u_unit_mum', vendorId: 'u_ven_ren',
-          area: 'Washrooms', pestType: 'Cockroaches',
+          area: 'Gents washroom', pestType: 'Cockroaches',
           description: 'Small German cockroaches spotted near drainage pipe.',
           createdAt: daysAgo(10), status: 'Open', closedAt: null, resolution: '',
           photo: null, closurePhoto: null, submittedBy: 'Mumbai Lower Parel Unit'
@@ -329,21 +372,21 @@
       const audits = [
         {
           id: 'aud_1', unitId: 'u_unit_mum', vendorId: 'u_ven_ren',
-          area: 'Back of House', pestType: 'Termites',
+          area: 'Back area', pestType: 'Termites',
           findings: 'Moisture seepage near service corridor wood paneling; high termite risk. Structural sealing pending.',
           createdAt: daysAgo(38), status: 'Open', closedAt: null, correctiveAction: '',
           photo: null, closurePhoto: null
         },
         {
           id: 'aud_2', unitId: 'u_unit_kol', vendorId: 'u_ven_pci',
-          area: 'Store Room', pestType: 'General',
+          area: 'Main Store', pestType: 'General',
           findings: 'Air curtain alignment gap of 2 inches at loading bay.',
           createdAt: daysAgo(8), status: 'Open', closedAt: null, correctiveAction: '',
           photo: null, closurePhoto: null
         },
         {
           id: 'aud_3', unitId: 'u_unit_del', vendorId: 'u_ven_pci',
-          area: 'Auditorium', pestType: 'Mosquitoes',
+          area: 'Audi', pestType: 'Mosquitoes',
           findings: 'Standing water in HVAC drip tray cleared and treated.',
           createdAt: daysAgo(14), status: 'Closed', closedAt: daysAgo(9), correctiveAction: 'Engineering team cleared drip line and applied larvicide.',
           photo: null, closurePhoto: null
@@ -355,6 +398,8 @@
         schedules,
         issues,
         audits,
+        defaultUiConfig: getDefaultUiConfig(),
+        userUiConfigs: {},
         webhookConfig: {
           provider: 'Supabase Edge Function + Brevo',
           url: '',
@@ -371,10 +416,23 @@
     let activeFilter = 'all';
     let reportMonth = getCurrentMonth();
 
+    // Draft state for Admin Edit Mapping
+    let editorDraft = null;
+    let editorDirty = false;
+    let editorSubTab = 'menu';
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return JSON.parse(raw);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (!parsed.defaultUiConfig) parsed.defaultUiConfig = getDefaultUiConfig();
+          if (!parsed.userUiConfigs) parsed.userUiConfigs = {};
+          if (!parsed.users.some(u => u.role === ROLES.ADMIN)) {
+            parsed.users.unshift({ id: 'u_admin', email: 'superadmin.pg377@company.com', password: 'PG377@Admin#2026', name: 'System Admin', role: ROLES.ADMIN });
+          }
+          return parsed;
+        }
       } catch (e) { console.error('Failed to parse state', e); }
       const def = getDefaultState();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(def));
@@ -387,6 +445,22 @@
       } catch (e) {
         showToast('Storage quota nearly full. Consider exporting a backup or using smaller photos.', 'error');
       }
+    }
+
+    // Active UI Config for Current User (Supports per-ID Admin customization)
+    function getUiConfig(user = currentUser) {
+      const base = state.defaultUiConfig || getDefaultUiConfig();
+      if (!user) return base;
+      const custom = state.userUiConfigs && state.userUiConfigs[user.id];
+      return custom || base;
+    }
+
+    function getActiveAreas() { return getUiConfig().areas || DEFAULT_AREAS; }
+    function getActivePestTypes() { return getUiConfig().pestTypes || DEFAULT_PEST_TYPES; }
+    function getActiveRegions() { return getUiConfig().regions || DEFAULT_REGIONS; }
+    function getBtnCfg(key, fallbackLabel) {
+      const btns = getUiConfig().buttons || {};
+      return btns[key] || { label: fallbackLabel, visible: true };
     }
 
     // UI Helpers: Toast & Confirm
@@ -541,7 +615,7 @@
     document.getElementById('loginForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const email = document.getElementById('loginEmail').value.trim().toLowerCase();
-      const password = document.getElementById('loginPassword').value;
+      const password = document.getElementById('loginPassword').value.trim();
       const errEl = document.getElementById('loginError');
       const user = state.users.find(u => u.email.toLowerCase() === email && u.password === password);
       if (!user) {
@@ -555,6 +629,8 @@
 
     function loginUser(user) {
       currentUser = user;
+      editorDraft = null;
+      editorDirty = false;
       activeTab = 'dashboard';
       activeFilter = 'all';
       document.getElementById('loginView').classList.add('hidden');
@@ -566,6 +642,8 @@
 
     document.getElementById('logoutBtn').addEventListener('click', () => {
       currentUser = null;
+      editorDraft = null;
+      editorDirty = false;
       document.getElementById('appShell').classList.add('hidden');
       document.getElementById('loginView').classList.remove('hidden');
       document.getElementById('loginForm').reset();
@@ -594,28 +672,29 @@
         <div class="mt-2 inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">${currentUser.role}</div>
       `;
 
+      const uiCfg = getUiConfig();
       const openAuditsCount = getScopedAudits(currentUser, true).filter(a => a.status === 'Open').length;
 
-      const navItems = [
-        { id: 'dashboard', label: 'Dashboard', icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z"/>' },
-        { id: 'schedules', label: 'Service Schedules', icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"/>' },
-        { id: 'issues', label: 'Issues Tracker', icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>' },
-        { id: 'audits', label: 'Audits Tracker', badge: openAuditsCount > 0 ? openAuditsCount : null, icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z"/>' }
-      ];
-
-      if ([ROLES.ADMIN, ROLES.PAN_INDIA, ROLES.RM].includes(currentUser.role)) {
+      const navItems = [];
+      (uiCfg.menuItems || []).forEach(item => {
+        if (!item.visible) return;
+        if (item.id === 'reports' && ![ROLES.ADMIN, ROLES.PAN_INDIA, ROLES.RM].includes(currentUser.role)) return;
+        if (item.id === 'admin' && currentUser.role !== ROLES.ADMIN) return;
         navItems.push({
-          id: 'reports',
-          label: 'Monthly Email Reports',
-          icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"/>'
+          id: item.id,
+          label: item.label,
+          badge: item.id === 'audits' && openAuditsCount > 0 ? openAuditsCount : null,
+          icon: BUILTIN_ICONS[item.id] || BUILTIN_ICONS.custom
         });
-      }
+      });
 
+      // Dedicated Admin Edit Mapping option (always available to Admin)
       if (currentUser.role === ROLES.ADMIN) {
         navItems.push({
-          id: 'admin',
-          label: 'Admin & Hierarchy',
-          icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z"/>'
+          id: 'editMapping',
+          label: 'Edit Mapping & UI',
+          badge: editorDirty ? '•' : null,
+          icon: BUILTIN_ICONS.editMapping
         });
       }
 
@@ -625,7 +704,7 @@
           <button onclick="navigateTo('${item.id}')" class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${isActive ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}">
             <span class="flex items-center gap-3 min-w-0">
               <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">${item.icon}</svg>
-              <span class="truncate">${item.label}</span>
+              <span class="truncate">${escapeHtml(item.label)}</span>
             </span>
             ${item.badge ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${isActive ? 'bg-white text-indigo-700' : 'bg-sky-500 text-white'}">${item.badge}</span>` : ''}
           </button>
@@ -634,6 +713,16 @@
     }
 
     window.navigateTo = function(tab, filter = 'all') {
+      if (activeTab === 'editMapping' && tab !== 'editMapping' && editorDirty) {
+        openSaveCancelPopup(() => {
+          activeTab = tab;
+          activeFilter = filter;
+          closeDrawer();
+          renderSidebar();
+          renderView();
+        });
+        return;
+      }
       activeTab = tab;
       activeFilter = filter;
       closeDrawer();
@@ -642,17 +731,18 @@
     };
 
     function renderView() {
-      const titles = {
-        dashboard: ['Compliance Dashboard', 'Real-time overview of your assigned units & compliance metrics'],
-        schedules: ['Service Schedules', 'Monthly pest control visits, rescheduling & camera-stamped proof'],
-        issues: ['Issues Tracker', 'Unit pest incidents, vendor resolutions & 30-day escalation'],
-        audits: ['Audits Tracker', 'Vendor compliance audits, corrective actions & 30-day escalation'],
-        reports: ['Monthly Email Reports', 'End-of-Month automated summary & CSV dispatch center (No daily emails)'],
-        admin: ['Admin & Hierarchy', 'Manage Company Emails, Multi-RM Unit Mapping, Vendors & Backups']
-      };
-      const [t, sub] = titles[activeTab] || ['PestGuard 377', ''];
-      document.getElementById('pageTitle').textContent = t;
-      document.getElementById('pageSubtitle').textContent = sub;
+      const uiCfg = getUiConfig();
+      const menuItem = (uiCfg.menuItems || []).find(m => m.id === activeTab);
+
+      if (activeTab === 'editMapping') {
+        document.getElementById('pageTitle').textContent = 'Edit Mapping & UI Customizer';
+        document.getElementById('pageSubtitle').textContent = 'Add, edit, remove, or reorder menu sections, buttons, and dropdowns per User ID';
+        renderEditMapping();
+        return;
+      }
+
+      document.getElementById('pageTitle').textContent = menuItem ? menuItem.title : 'PestGuard 377';
+      document.getElementById('pageSubtitle').textContent = menuItem ? menuItem.subtitle : '';
 
       if (activeTab === 'dashboard') renderDashboard();
       else if (activeTab === 'schedules') renderSchedules();
@@ -660,6 +750,20 @@
       else if (activeTab === 'audits') renderAudits();
       else if (activeTab === 'reports') renderReports();
       else if (activeTab === 'admin') renderAdmin();
+      else if (menuItem && menuItem.custom) renderCustomSection(menuItem);
+      else renderDashboard();
+    }
+
+    function renderCustomSection(item) {
+      document.getElementById('mainContent').innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-base font-bold text-slate-900">${escapeHtml(item.title || item.label)}</h3>
+            <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700">Custom Section</span>
+          </div>
+          <p class="text-sm text-slate-600 whitespace-pre-line">${escapeHtml(item.content || 'This custom section was added by the System Admin.')}</p>
+        </div>
+      `;
     }
 
     // ==================== 1. DASHBOARD VIEW ====================
@@ -786,6 +890,12 @@
       const canPropose = [ROLES.VENDOR, ROLES.ADMIN].includes(currentUser.role);
       const canAction = [ROLES.UNIT, ROLES.ADMIN].includes(currentUser.role);
 
+      const btnPropose = getBtnCfg('proposeSchedule', 'Propose Service Dates (Max 4/mo)');
+      const btnAccept = getBtnCfg('acceptSchedule', 'Accept');
+      const btnResched = getBtnCfg('rescheduleSchedule', 'Reschedule');
+      const btnDone = getBtnCfg('serviceDone', 'Service Done');
+      const btnMissed = getBtnCfg('notDone', 'Not Done');
+
       const statusBadge = {
         Proposed: 'bg-amber-100 text-amber-800',
         Accepted: 'bg-indigo-100 text-indigo-800',
@@ -802,10 +912,10 @@
               </button>
             `).join('')}
           </div>
-          ${canPropose ? `
+          ${canPropose && btnPropose.visible ? `
             <button onclick="openProposeScheduleModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition flex items-center gap-1.5">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
-              Propose Service Dates (Max 4/mo)
+              ${escapeHtml(btnPropose.label)}
             </button>
           ` : ''}
         </div>
@@ -852,15 +962,15 @@
                       <td class="px-5 py-3.5 text-right">
                         <div class="flex justify-end gap-1.5 flex-wrap">
                           ${canAction && s.status === 'Proposed' ? `
-                            <button onclick="acceptSchedule('${s.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Accept</button>
-                            <button onclick="openRescheduleModal('${s.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Reschedule</button>
+                            ${btnAccept.visible ? `<button onclick="acceptSchedule('${s.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">${escapeHtml(btnAccept.label)}</button>` : ''}
+                            ${btnResched.visible ? `<button onclick="openRescheduleModal('${s.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">${escapeHtml(btnResched.label)}</button>` : ''}
                           ` : ''}
                           ${canAction && (s.status === 'Accepted' || s.status === 'Proposed') ? `
-                            <button onclick="openMarkDoneModal('${s.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Service Done</button>
-                            <button onclick="markScheduleMissed('${s.id}')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-semibold">Not Done</button>
+                            ${btnDone.visible ? `<button onclick="openMarkDoneModal('${s.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">${escapeHtml(btnDone.label)}</button>` : ''}
+                            ${btnMissed.visible ? `<button onclick="markScheduleMissed('${s.id}')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-semibold">${escapeHtml(btnMissed.label)}</button>` : ''}
                           ` : ''}
-                          ${(canAction || canPropose) && s.status === 'Missed' ? `
-                            <button onclick="openRescheduleModal('${s.id}')" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold">Reschedule Missed</button>
+                          ${(canAction || canPropose) && s.status === 'Missed' && btnResched.visible ? `
+                            <button onclick="openRescheduleModal('${s.id}')" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold">${escapeHtml(btnResched.label)} Missed</button>
                           ` : ''}
                         </div>
                       </td>
@@ -927,7 +1037,6 @@
           .map(id => document.getElementById(id).value)
           .filter(Boolean);
 
-        // Enforce max 4 per month per unit
         const monthCounts = {};
         dates.forEach(d => {
           const m = d.slice(0, 7);
@@ -1053,7 +1162,6 @@
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0, w, h);
 
-            // Watermark Strip at Bottom
             const barH = Math.max(54, Math.round(h * 0.1));
             ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
             ctx.fillRect(0, h - barH, w, barH);
@@ -1066,7 +1174,6 @@
             ctx.font = `600 ${Math.max(11, fontSize - 2)}px monospace`;
             ctx.fillText(gpsText, 14, h - barH + Math.round(barH * 0.8));
 
-            // Compress to ~200-300 KB JPEG
             let quality = 0.78;
             let dataUrl = canvas.toDataURL('image/jpeg', quality);
             while (dataUrl.length > 360000 && quality > 0.35) {
@@ -1191,6 +1298,11 @@
       const canCreate = [ROLES.UNIT, ROLES.RM, ROLES.ADMIN].includes(currentUser.role);
       const canClose = [ROLES.VENDOR, ROLES.UNIT, ROLES.ADMIN].includes(currentUser.role);
 
+      const btnCreate = currentUser.role === ROLES.RM
+        ? getBtnCfg('rmReportIssue', '+ Submit Issue (Select Assigned Unit)')
+        : getBtnCfg('reportIssue', '+ Report Pest Issue');
+      const btnResolve = getBtnCfg('resolveIssue', 'Resolve & Close');
+
       let html = '';
       if (currentUser.role === ROLES.PAN_INDIA) {
         html += `
@@ -1209,9 +1321,9 @@
               </button>
             `).join('')}
           </div>
-          ${canCreate ? `
+          ${canCreate && btnCreate.visible ? `
             <button onclick="openNewIssueModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition">
-              ${currentUser.role === ROLES.RM ? '+ Submit Issue (Select Assigned Unit)' : '+ Report Pest Issue'}
+              ${escapeHtml(btnCreate.label)}
             </button>
           ` : ''}
         </div>
@@ -1245,7 +1357,7 @@
                   <div class="flex items-center gap-2 shrink-0 flex-wrap">
                     ${hasPhotos ? `<button onclick="viewIssuePhotos('${i.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold">View Photos</button>` : ''}
                     <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${i.status === 'Open' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${i.status}</span>
-                    ${canClose && i.status === 'Open' ? `<button onclick="openResolveIssueModal('${i.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Resolve & Close</button>` : ''}
+                    ${canClose && i.status === 'Open' && btnResolve.visible ? `<button onclick="openResolveIssueModal('${i.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">${escapeHtml(btnResolve.label)}</button>` : ''}
                   </div>
                 </div>
               </div>
@@ -1259,6 +1371,8 @@
     window.openNewIssueModal = function() {
       const units = getScopedUnits();
       const allVendors = state.users.filter(u => u.role === ROLES.VENDOR);
+      const areas = getActiveAreas();
+      const pestTypes = getActivePestTypes();
       let issuePhotoDataUrl = null;
 
       openModal(`
@@ -1284,13 +1398,13 @@
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Area *</label>
               <select id="issArea" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm">
-                ${AREAS.map(a => `<option value="${a}">${a}</option>`).join('')}
+                ${areas.map(a => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join('')}
               </select>
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Pest Type *</label>
               <select id="issPest" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm">
-                ${PEST_TYPES.map(p => `<option value="${p}">${p}</option>`).join('')}
+                ${pestTypes.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('')}
               </select>
             </div>
           </div>
@@ -1447,6 +1561,8 @@
 
       const canCreate = [ROLES.VENDOR, ROLES.ADMIN].includes(currentUser.role);
       const canClose = [ROLES.UNIT, ROLES.ADMIN].includes(currentUser.role);
+      const btnSubmitAudit = getBtnCfg('submitAudit', '+ Submit Vendor Audit');
+      const btnCloseAudit = getBtnCfg('closeAudit', 'Record Closure');
 
       let html = '';
       if (currentUser.role === ROLES.PAN_INDIA) {
@@ -1475,9 +1591,9 @@
               </button>
             `).join('')}
           </div>
-          ${canCreate ? `
+          ${canCreate && btnSubmitAudit.visible ? `
             <button onclick="openNewAuditModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition">
-              + Submit Vendor Audit
+              ${escapeHtml(btnSubmitAudit.label)}
             </button>
           ` : ''}
         </div>
@@ -1510,7 +1626,7 @@
                   <div class="flex items-center gap-2 shrink-0 flex-wrap">
                     ${hasPhotos ? `<button onclick="viewAuditPhotos('${a.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold">View Photos</button>` : ''}
                     <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${a.status === 'Open' ? 'bg-sky-100 text-sky-800' : 'bg-emerald-100 text-emerald-800'}">${a.status}</span>
-                    ${canClose && a.status === 'Open' ? `<button onclick="openCloseAuditModal('${a.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Record Closure</button>` : ''}
+                    ${canClose && a.status === 'Open' && btnCloseAudit.visible ? `<button onclick="openCloseAuditModal('${a.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">${escapeHtml(btnCloseAudit.label)}</button>` : ''}
                   </div>
                 </div>
               </div>
@@ -1524,6 +1640,8 @@
     window.openNewAuditModal = function() {
       const units = getScopedUnits();
       const vendors = currentUser.role === ROLES.VENDOR ? [currentUser] : state.users.filter(u => u.role === ROLES.VENDOR);
+      const areas = getActiveAreas();
+      const pestTypes = getActivePestTypes();
       let auditPhotoDataUrl = null;
 
       openModal(`
@@ -1551,13 +1669,13 @@
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Area *</label>
               <select id="audArea" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm">
-                ${AREAS.map(a => `<option value="${a}">${a}</option>`).join('')}
+                ${areas.map(a => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join('')}
               </select>
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Pest / Risk Category *</label>
               <select id="audPest" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm">
-                ${PEST_TYPES.map(p => `<option value="${p}">${p}</option>`).join('')}
+                ${pestTypes.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('')}
               </select>
             </div>
           </div>
@@ -1884,12 +2002,10 @@
       const panIndiaUsers = state.users.filter(u => u.role === ROLES.PAN_INDIA);
       const rmUsers = state.users.filter(u => u.role === ROLES.RM);
 
-      // Scope routing table for non-admins
       const visiblePanIndia = currentUser.role === ROLES.ADMIN ? panIndiaUsers : (currentUser.role === ROLES.PAN_INDIA ? [currentUser] : []);
       const visibleRMs = currentUser.role === ROLES.ADMIN ? rmUsers : (currentUser.role === ROLES.RM ? [currentUser] : []);
 
       const html = `
-        <!-- Policy Banner -->
         <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-200 mb-5 flex items-start gap-3">
           <svg class="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"/></svg>
           <div class="text-xs sm:text-sm text-indigo-950">
@@ -1897,7 +2013,6 @@
           </div>
         </div>
 
-        <!-- Controls Bar -->
         <div class="bg-white rounded-2xl border border-slate-200 p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2.5">
             <label class="text-xs font-bold text-slate-600 uppercase">Report Month:</label>
@@ -1911,7 +2026,6 @@
           </div>
         </div>
 
-        <!-- Recipient Routing Table -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden mb-6">
           <div class="px-5 py-4 border-b border-slate-200">
             <h3 class="text-sm font-bold text-slate-900">Automated Monthly Recipient Routing (${visiblePanIndia.length + visibleRMs.length} Recipients)</h3>
@@ -1967,7 +2081,6 @@
         </div>
 
         ${currentUser.role === ROLES.ADMIN ? `
-          <!-- Backend Webhook / Cron Config -->
           <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
             <h3 class="text-sm font-bold text-slate-900 mb-1">Backend Webhook / Cron Automation Config</h3>
             <p class="text-xs text-slate-500 mb-4">Connect a Firebase Cloud Function, Supabase Edge Function, or Brevo/Resend webhook to trigger real automated emails on the 1st of every month.</p>
@@ -2021,6 +2134,9 @@
             <button onclick="openUserModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-xs">
               + Add User / Unit / Vendor
             </button>
+            <button onclick="navigateTo('editMapping')" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-xs">
+              Open Edit Mapping & UI
+            </button>
           </div>
           <div class="flex flex-wrap gap-2">
             <button onclick="exportBackupJSON()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold">Export JSON Backup</button>
@@ -2055,10 +2171,14 @@
                     const uNames = (u.unitIds || []).map(id => getUserById(id)).filter(Boolean).map(x => x.name).join(', ');
                     mapping = `Regions: ${(u.regions || []).join(', ') || '—'} | Units: ${uNames || 'None'}`;
                   }
+                  const hasCustomUi = Boolean(state.userUiConfigs && state.userUiConfigs[u.id]);
                   return `
                     <tr class="hover:bg-slate-50/70">
                       <td class="px-5 py-3.5">
-                        <div class="font-semibold text-slate-900">${escapeHtml(u.name)}</div>
+                        <div class="font-semibold text-slate-900 flex items-center gap-2">
+                          <span>${escapeHtml(u.name)}</span>
+                          ${hasCustomUi ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-100 text-indigo-700">Custom UI</span>` : ''}
+                        </div>
                         <div class="text-xs text-slate-500 font-mono">${escapeHtml(u.email)}</div>
                       </td>
                       <td class="px-5 py-3.5"><span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-800">${escapeHtml(u.role)}</span></td>
@@ -2085,6 +2205,8 @@
           try {
             const parsed = JSON.parse(ev.target.result);
             if (!parsed.users || !parsed.schedules) throw new Error('Invalid backup format');
+            if (!parsed.defaultUiConfig) parsed.defaultUiConfig = getDefaultUiConfig();
+            if (!parsed.userUiConfigs) parsed.userUiConfigs = {};
             state = parsed;
             saveState();
             renderDemoAccounts();
@@ -2102,6 +2224,7 @@
       const existing = editId ? getUserById(editId) : null;
       const rms = state.users.filter(u => u.role === ROLES.RM);
       const units = state.users.filter(u => u.role === ROLES.UNIT);
+      const regions = getActiveRegions();
 
       openModal(`
         <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
@@ -2130,7 +2253,6 @@
             </div>
           </div>
 
-          <!-- Dynamic Role-Specific Fields -->
           <div id="roleFieldsContainer" class="space-y-4 pt-2 border-t border-slate-100"></div>
 
           <div class="flex justify-end gap-2 pt-2">
@@ -2148,7 +2270,7 @@
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Primary Region</label>
               <select id="usrRegion" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm">
-                ${REGIONS.map(r => `<option value="${r}" ${existing && existing.region === r ? 'selected' : ''}>${r}</option>`).join('')}
+                ${regions.map(r => `<option value="${escapeHtml(r)}" ${existing && existing.region === r ? 'selected' : ''}>${escapeHtml(r)}</option>`).join('')}
               </select>
             </div>
           `;
@@ -2158,7 +2280,7 @@
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Unit Region (Select 1)</label>
               <select id="usrRegion" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm">
-                ${REGIONS.map(r => `<option value="${r}" ${existing && existing.region === r ? 'selected' : ''}>${r}</option>`).join('')}
+                ${regions.map(r => `<option value="${escapeHtml(r)}" ${existing && existing.region === r ? 'selected' : ''}>${escapeHtml(r)}</option>`).join('')}
               </select>
             </div>
             <div>
@@ -2180,10 +2302,10 @@
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1.5">Assigned Regions (Multi-select)</label>
               <div class="flex flex-wrap gap-3 p-2.5 rounded-xl border border-slate-200 bg-slate-50">
-                ${REGIONS.map(r => `
+                ${regions.map(r => `
                   <label class="flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer">
-                    <input type="checkbox" name="vendorRegions" value="${r}" ${selRegions.includes(r) ? 'checked' : ''} class="rounded text-indigo-600" />
-                    <span>${r}</span>
+                    <input type="checkbox" name="vendorRegions" value="${escapeHtml(r)}" ${selRegions.includes(r) ? 'checked' : ''} class="rounded text-indigo-600" />
+                    <span>${escapeHtml(r)}</span>
                   </label>
                 `).join('')}
               </div>
@@ -2213,7 +2335,7 @@
         const role = document.getElementById('usrRole').value;
         const email = document.getElementById('usrEmail').value.trim().toLowerCase();
         const name = document.getElementById('usrName').value.trim();
-        const password = document.getElementById('usrPass').value;
+        const password = document.getElementById('usrPass').value.trim();
 
         if (!existing && state.users.some(u => u.email.toLowerCase() === email)) {
           showToast('An account with this company email already exists.', 'error');
@@ -2257,6 +2379,7 @@
           if (u.unitIds) u.unitIds = u.unitIds.filter(unitId => unitId !== id);
           return u;
         });
+        if (state.userUiConfigs && state.userUiConfigs[id]) delete state.userUiConfigs[id];
         saveState();
         renderDemoAccounts();
         renderAdmin();
@@ -2285,9 +2408,399 @@
       });
     };
 
+    // ==================== 7. ADMIN EDIT MAPPING & UI CUSTOMIZER ====================
+    function ensureEditorDraft() {
+      if (!editorDraft) {
+        editorDraft = cloneObj(getUiConfig(currentUser));
+        editorDirty = false;
+      }
+    }
+
+    function markEditorDirty() {
+      editorDirty = true;
+      renderSidebar();
+      renderEditMapping();
+    }
+
+    window.setEditorSubTab = function(sub) {
+      editorSubTab = sub;
+      renderEditMapping();
+    };
+
+    function renderEditMapping() {
+      if (currentUser.role !== ROLES.ADMIN) return;
+      ensureEditorDraft();
+
+      const subTabs = [
+        { id: 'menu', label: 'Menu Sections & Order' },
+        { id: 'buttons', label: 'App Buttons' },
+        { id: 'areas', label: 'Area Options' },
+        { id: 'pests', label: 'Pest Types' },
+        { id: 'regions', label: 'Regions' }
+      ];
+
+      let bodyHtml = '';
+
+      if (editorSubTab === 'menu') {
+        bodyHtml = `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Menu Sections (Reorder, Edit, Hide/Show, or Add New)</h3>
+              <p class="text-xs text-slate-500">Move sections up/down, rename them, toggle visibility, or add custom sections.</p>
+            </div>
+            <button onclick="openAddMenuSectionModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">+ Add Custom Section</button>
+          </div>
+          <div class="space-y-2.5">
+            ${editorDraft.menuItems.map((m, idx) => `
+              <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex-1 min-w-[200px] grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">Menu Label</label>
+                    <input type="text" value="${escapeHtml(m.label)}" onchange="updateDraftMenu(${idx}, 'label', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">Page Header Title</label>
+                    <input type="text" value="${escapeHtml(m.title)}" onchange="updateDraftMenu(${idx}, 'title', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+                  <button onclick="moveDraftMenu(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-40 text-xs font-bold" title="Move Up">↑</button>
+                  <button onclick="moveDraftMenu(${idx}, 1)" ${idx === editorDraft.menuItems.length - 1 ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-40 text-xs font-bold" title="Move Down">↓</button>
+                  <button onclick="toggleDraftMenuVisible(${idx})" class="px-2.5 py-1 rounded-lg text-xs font-semibold ${m.visible ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${m.visible ? 'Visible' : 'Hidden'}</button>
+                  ${m.custom ? `<button onclick="removeDraftMenu(${idx})" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 hover:bg-rose-200 text-xs font-semibold">Remove</button>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (editorSubTab === 'buttons') {
+        const btnLabels = {
+          proposeSchedule: 'Schedules: Propose Dates Button',
+          acceptSchedule: 'Schedules: Accept Button',
+          rescheduleSchedule: 'Schedules: Reschedule Button',
+          serviceDone: 'Schedules: Service Done Button',
+          notDone: 'Schedules: Not Done Button',
+          reportIssue: 'Issues: Unit Report Issue Button',
+          rmReportIssue: 'Issues: RM Submit Issue Button',
+          resolveIssue: 'Issues: Resolve & Close Button',
+          submitAudit: 'Audits: Submit Vendor Audit Button',
+          closeAudit: 'Audits: Record Closure Button'
+        };
+        bodyHtml = `
+          <div class="mb-4">
+            <h3 class="text-sm font-bold text-slate-900">Edit or Hide App Buttons</h3>
+            <p class="text-xs text-slate-500">Rename any action button or hide/show it for selected User IDs.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${Object.entries(editorDraft.buttons).map(([key, cfg]) => `
+              <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2.5">
+                <div class="flex-1 min-w-0">
+                  <div class="text-[11px] font-semibold text-slate-500 mb-1">${escapeHtml(btnLabels[key] || key)}</div>
+                  <input type="text" value="${escapeHtml(cfg.label)}" onchange="updateDraftButton('${key}', 'label', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold" />
+                </div>
+                <button onclick="toggleDraftButtonVisible('${key}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold shrink-0 ${cfg.visible ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${cfg.visible ? 'Shown' : 'Hidden'}</button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (['areas', 'pests', 'regions'].includes(editorSubTab)) {
+        const mapKey = editorSubTab === 'areas' ? 'areas' : editorSubTab === 'pests' ? 'pestTypes' : 'regions';
+        const titleMap = { areas: 'Area Dropdown Options', pestTypes: 'Pest Type Options', regions: 'Region Options' };
+        const list = editorDraft[mapKey] || [];
+        bodyHtml = `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">${titleMap[mapKey]} (${list.length})</h3>
+              <p class="text-xs text-slate-500">Add new options, edit existing text, reorder up/down, or remove options.</p>
+            </div>
+            <div class="flex gap-2">
+              <input type="text" id="newListOptionInput" placeholder="New option name..." class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs" />
+              <button onclick="addDraftListOption('${mapKey}')" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">+ Add</button>
+            </div>
+          </div>
+          <div class="space-y-2 max-h-[52vh] overflow-y-auto scrollbar-thin pr-1">
+            ${list.map((val, idx) => `
+              <div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2">
+                <input type="text" value="${escapeHtml(val)}" onchange="editDraftListOption('${mapKey}', ${idx}, this.value)" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium" />
+                <div class="flex items-center gap-1 shrink-0">
+                  <button onclick="moveDraftListOption('${mapKey}', ${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-40 text-xs font-bold">↑</button>
+                  <button onclick="moveDraftListOption('${mapKey}', ${idx}, 1)" ${idx === list.length - 1 ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-40 text-xs font-bold">↓</button>
+                  <button onclick="removeDraftListOption('${mapKey}', ${idx})" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 hover:bg-rose-200 text-xs font-semibold">Remove</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      const html = `
+        ${editorDirty ? `
+          <div class="mb-5 p-4 rounded-2xl bg-amber-50 border border-amber-300 flex flex-wrap items-center justify-between gap-3">
+            <div class="text-xs sm:text-sm text-amber-950 font-medium">
+              <strong>Unsaved Changes:</strong> Click <strong>Save Changes</strong> to choose which User IDs (Admin + selected Pan-India, RM, Unit, Vendor IDs) should receive these updates, or Cancel to discard.
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="cancelEditorChanges()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold">Cancel</button>
+              <button onclick="openSaveTargetIdsModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs">Save Changes</button>
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div class="flex flex-wrap gap-1.5">
+            ${subTabs.map(t => `
+              <button onclick="setEditorSubTab('${t.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition ${editorSubTab === t.id ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'}">
+                ${t.label}
+              </button>
+            `).join('')}
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="cancelEditorChanges()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold">Cancel / Discard</button>
+            <button onclick="openSaveTargetIdsModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs">Save & Select Target IDs</button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+          ${bodyHtml}
+        </div>
+      `;
+
+      document.getElementById('mainContent').innerHTML = html;
+    }
+
+    // Editor Mutation Helpers
+    window.updateDraftMenu = function(idx, field, val) {
+      editorDraft.menuItems[idx][field] = val.trim();
+      markEditorDirty();
+    };
+    window.moveDraftMenu = function(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= editorDraft.menuItems.length) return;
+      const arr = editorDraft.menuItems;
+      [arr[idx], arr[target]] = [arr[target], arr[idx]];
+      markEditorDirty();
+    };
+    window.toggleDraftMenuVisible = function(idx) {
+      editorDraft.menuItems[idx].visible = !editorDraft.menuItems[idx].visible;
+      markEditorDirty();
+    };
+    window.removeDraftMenu = function(idx) {
+      editorDraft.menuItems.splice(idx, 1);
+      markEditorDirty();
+    };
+    window.openAddMenuSectionModal = function() {
+      openModal(`
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+          <h3 class="font-bold text-slate-900">Add New Custom Menu Section</h3>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+        </div>
+        <form id="addMenuSecForm" class="p-6 space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Menu Label *</label>
+            <input type="text" id="newSecLabel" required placeholder="e.g., SOP Guidelines" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Page Subtitle</label>
+            <input type="text" id="newSecSub" placeholder="Short description for header" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Section Content / Notes</label>
+            <textarea id="newSecContent" rows="4" placeholder="Enter instructions, guidelines, or notes to display in this section..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea>
+          </div>
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-medium">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Add Section</button>
+          </div>
+        </form>
+      `, 'max-w-md');
+
+      document.getElementById('addMenuSecForm').onsubmit = (e) => {
+        e.preventDefault();
+        const label = document.getElementById('newSecLabel').value.trim();
+        editorDraft.menuItems.push({
+          id: uid('sec'),
+          label,
+          title: label,
+          subtitle: document.getElementById('newSecSub').value.trim(),
+          visible: true,
+          custom: true,
+          content: document.getElementById('newSecContent').value.trim()
+        });
+        closeModal();
+        markEditorDirty();
+      };
+    };
+
+    window.updateDraftButton = function(key, field, val) {
+      editorDraft.buttons[key][field] = val.trim();
+      markEditorDirty();
+    };
+    window.toggleDraftButtonVisible = function(key) {
+      editorDraft.buttons[key].visible = !editorDraft.buttons[key].visible;
+      markEditorDirty();
+    };
+
+    window.addDraftListOption = function(mapKey) {
+      const inp = document.getElementById('newListOptionInput');
+      const val = inp ? inp.value.trim() : '';
+      if (!val) return;
+      editorDraft[mapKey].push(val);
+      markEditorDirty();
+    };
+    window.editDraftListOption = function(mapKey, idx, val) {
+      editorDraft[mapKey][idx] = val.trim();
+      markEditorDirty();
+    };
+    window.moveDraftListOption = function(mapKey, idx, dir) {
+      const arr = editorDraft[mapKey];
+      const target = idx + dir;
+      if (target < 0 || target >= arr.length) return;
+      [arr[idx], arr[target]] = [arr[target], arr[idx]];
+      markEditorDirty();
+    };
+    window.removeDraftListOption = function(mapKey, idx) {
+      editorDraft[mapKey].splice(idx, 1);
+      markEditorDirty();
+    };
+
+    window.cancelEditorChanges = function() {
+      editorDraft = cloneObj(getUiConfig(currentUser));
+      editorDirty = false;
+      renderSidebar();
+      renderEditMapping();
+      showToast('Changes discarded.', 'info');
+    };
+
+    // Popup when navigating away with unsaved changes
+    function openSaveCancelPopup(afterAction) {
+      openModal(`
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+          <h3 class="font-bold text-slate-900">Save or Cancel Changes?</h3>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+        </div>
+        <div class="p-6 space-y-4">
+          <p class="text-sm text-slate-600">You have unsaved changes in Edit Mapping & UI. Do you want to save them to selected User IDs or cancel?</p>
+          <div class="flex justify-end gap-2">
+            <button id="popupCancelBtn" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">Cancel Changes</button>
+            <button id="popupSaveBtn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Save & Select IDs</button>
+          </div>
+        </div>
+      `, 'max-w-md');
+
+      document.getElementById('popupCancelBtn').onclick = () => {
+        editorDraft = cloneObj(getUiConfig(currentUser));
+        editorDirty = false;
+        closeModal();
+        if (afterAction) afterAction();
+      };
+      document.getElementById('popupSaveBtn').onclick = () => {
+        closeModal();
+        openSaveTargetIdsModal(afterAction);
+      };
+    }
+
+    // Target ID Selection Modal (Admin always selected + optional single/multiple Pan-India, RM, Unit, Vendor IDs)
+    window.openSaveTargetIdsModal = function(afterSaveCallback = null) {
+      const admins = state.users.filter(u => u.role === ROLES.ADMIN);
+      const roleGroups = [
+        { role: ROLES.PAN_INDIA, badge: 'bg-purple-100 text-purple-800' },
+        { role: ROLES.RM, badge: 'bg-indigo-100 text-indigo-800' },
+        { role: ROLES.UNIT, badge: 'bg-emerald-100 text-emerald-800' },
+        { role: ROLES.VENDOR, badge: 'bg-amber-100 text-amber-800' }
+      ];
+
+      openModal(`
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <h3 class="font-bold text-slate-900">Select Target IDs to Apply Changes</h3>
+            <p class="text-xs text-slate-500">Admin is always selected. Choose one or multiple IDs across Pan-India, RM, Unit, or Vendor.</p>
+          </div>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+        </div>
+        <form id="targetIdsForm" class="p-6 space-y-4 overflow-y-auto">
+          <!-- Admin Always Selected -->
+          <div class="p-3.5 rounded-xl border border-indigo-200 bg-indigo-50/60">
+            <div class="text-xs font-bold text-indigo-900 mb-2">Admin (Always Selected)</div>
+            <div class="space-y-1.5">
+              ${admins.map(a => `
+                <label class="flex items-center gap-2 text-xs font-semibold text-slate-800">
+                  <input type="checkbox" name="targetUserIds" value="${a.id}" checked disabled class="rounded text-indigo-600" />
+                  <span>${escapeHtml(a.name)} <span class="font-mono text-slate-500">(${escapeHtml(a.email)})</span></span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Quick Select All / None -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-700">Select Additional Roles / Individual IDs:</span>
+            <div class="flex gap-2">
+              <button type="button" onclick="toggleAllTargetIds(true)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Select All IDs</button>
+              <button type="button" onclick="toggleAllTargetIds(false)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Clear Optional</button>
+            </div>
+          </div>
+
+          <!-- Role Groups -->
+          <div class="space-y-3 max-h-72 overflow-y-auto scrollbar-thin pr-1">
+            ${roleGroups.map(g => {
+              const list = state.users.filter(u => u.role === g.role);
+              if (!list.length) return '';
+              return `
+                <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50">
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${g.badge}">${g.role} (${list.length})</span>
+                    <button type="button" onclick="toggleRoleTargetIds('${g.role}')" class="text-[11px] font-semibold text-indigo-600 hover:underline">Toggle All ${g.role}</button>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    ${list.map(u => `
+                      <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                        <input type="checkbox" name="targetUserIds" data-role="${g.role}" value="${u.id}" class="rounded text-indigo-600" />
+                        <span class="truncate">${escapeHtml(u.name)}</span>
+                      </label>
+                    `).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-medium">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">Confirm & Save</button>
+          </div>
+        </form>
+      `, 'max-w-2xl');
+
+      document.getElementById('targetIdsForm').onsubmit = (e) => {
+        e.preventDefault();
+        const selectedIds = new Set(admins.map(a => a.id));
+        document.querySelectorAll('input[name="targetUserIds"]:checked').forEach(el => selectedIds.add(el.value));
+
+        selectedIds.forEach(uidVal => {
+          state.userUiConfigs[uidVal] = cloneObj(editorDraft);
+        });
+        saveState();
+        editorDirty = false;
+        closeModal();
+        renderSidebar();
+        renderView();
+        showToast(`Saved UI & mapping changes to ${selectedIds.size} account(s)!`);
+        if (afterSaveCallback) afterSaveCallback();
+      };
+    };
+
+    window.toggleAllTargetIds = function(checked) {
+      document.querySelectorAll('input[name="targetUserIds"]:not(:disabled)').forEach(el => { el.checked = checked; });
+    };
+
+    window.toggleRoleTargetIds = function(role) {
+      const boxes = Array.from(document.querySelectorAll(`input[name="targetUserIds"][data-role="${role}"]`));
+      const allChecked = boxes.every(b => b.checked);
+      boxes.forEach(b => { b.checked = !allChecked; });
+    };
+
     // Initialize Login Screen
     renderDemoAccounts();
   </script>
 </body>
 </html>
-
