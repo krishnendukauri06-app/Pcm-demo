@@ -1,0 +1,2132 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PestGuard 377 — Pest Control Compliance Portal</title>
+  <style>
+    :root {
+      --primary: #0f4c5c;
+      --primary-dark: #09323d;
+      --accent: #e36414;
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --green: #15803d;
+      --green-bg: #dcfce7;
+      --amber: #b45309;
+      --amber-bg: #fef3c7;
+      --red: #b91c1c;
+      --red-bg: #fee2e2;
+      --blue: #1d4ed8;
+      --blue-bg: #dbeafe;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    .hidden { display: none !important; }
+
+    /* Login */
+    #loginView {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary)); padding: 16px;
+    }
+    .login-card {
+      background: #fff; width: 100%; max-width: 400px; border-radius: 14px;
+      padding: 28px; box-shadow: 0 20px 40px rgba(0,0,0,0.22);
+    }
+    .login-card h1 { margin: 0 0 4px; font-size: 22px; color: var(--primary-dark); }
+    .login-card p { margin: 0 0 20px; font-size: 13px; color: var(--muted); }
+    .form-group { margin-bottom: 12px; }
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+    input, select, textarea {
+      width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 14px; background: #fff; color: var(--text);
+    }
+    textarea { resize: vertical; min-height: 58px; }
+    input:focus, select:focus, textarea:focus { outline: 2px solid rgba(15,76,92,0.2); border-color: var(--primary); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border: none; border-radius: 8px; padding: 9px 14px; font-size: 13px; font-weight: 600;
+      cursor: pointer; background: var(--primary); color: #fff; transition: 0.15s;
+    }
+    .btn:hover { background: var(--primary-dark); }
+    .btn-block { width: 100%; padding: 11px; font-size: 14px; }
+    .btn-accent { background: var(--accent); }
+    .btn-accent:hover { background: #c2520e; }
+    .btn-outline { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
+    .btn-outline:hover { background: #f0f9ff; }
+    .btn-danger { background: var(--red); }
+    .btn-danger:hover { background: #991b1b; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .err { color: var(--red); font-size: 13px; margin-top: 8px; min-height: 18px; }
+
+    /* Camera-Only Upload Control */
+    .photo-picker { display: flex; flex-direction: column; gap: 6px; }
+    .photo-picker-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+    .photo-picker input[type="file"] { display: none; }
+    .photo-count { font-size: 11px; color: var(--green); font-weight: 600; }
+    .photo-mini-grid { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 2px; }
+    .photo-mini-grid img {
+      width: 42px; height: 42px; object-fit: cover; border-radius: 4px;
+      border: 1px solid var(--border); cursor: pointer;
+    }
+
+    /* Multi-select Checkbox Grid */
+    .multi-box {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 12px; margin-bottom: 12px;
+    }
+    .multi-box-title {
+      font-size: 12px; font-weight: 700; color: var(--primary-dark); margin-bottom: 8px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .check-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px;
+      max-height: 180px; overflow-y: auto;
+    }
+    .check-item {
+      display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 500;
+      color: var(--text); background: #fff; border: 1px solid var(--border);
+      padding: 6px 8px; border-radius: 6px; cursor: pointer;
+    }
+    .check-item input[type="checkbox"] { width: auto; margin: 0; }
+
+    /* Header & 3-Line Menu Drawer */
+    header {
+      background: var(--primary-dark); color: #fff; padding: 12px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      position: sticky; top: 0; z-index: 30;
+    }
+    .header-left { display: flex; align-items: center; gap: 12px; }
+    .hamburger {
+      background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2);
+      color: #fff; width: 40px; height: 40px; border-radius: 8px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+      cursor: pointer; padding: 0;
+    }
+    .hamburger span { display: block; width: 20px; height: 2px; background: #fff; border-radius: 2px; }
+    .hamburger:hover { background: rgba(255,255,255,0.22); }
+    .brand { font-weight: 700; font-size: 17px; line-height: 1.2; }
+    .brand small { display: block; font-weight: 400; font-size: 11px; opacity: 0.82; }
+    .user-pill { display: flex; align-items: center; gap: 10px; font-size: 12px; }
+
+    .drawer-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 40; }
+    .drawer {
+      position: fixed; top: 0; left: 0; bottom: 0; width: 270px; max-width: 82vw;
+      background: #fff; z-index: 45; box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+      display: flex; flex-direction: column;
+    }
+    .drawer-head {
+      background: var(--primary-dark); color: #fff; padding: 16px 18px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .drawer-head b { font-size: 15px; }
+    .drawer-close { background: none; border: none; color: #fff; font-size: 22px; cursor: pointer; line-height: 1; }
+    .drawer-links { padding: 10px; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+    .drawer-btn {
+      width: 100%; text-align: left; background: none; border: none; border-radius: 8px;
+      padding: 11px 14px; font-size: 14px; font-weight: 600; color: var(--text);
+      cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+    }
+    .drawer-btn:hover { background: #f1f5f9; }
+    .drawer-btn.active { background: #e0f2fe; color: var(--primary-dark); }
+    .drawer-foot { padding: 12px; border-top: 1px solid var(--border); }
+
+    main { max-width: 1260px; margin: 0 auto; padding: 18px; }
+
+    /* Cards & Clickable KPIs */
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; transition: 0.15s; }
+    .kpi.clickable { cursor: pointer; }
+    .kpi.clickable:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: 0 6px 16px rgba(15,76,92,0.1); }
+    .kpi .num { font-size: 24px; font-weight: 800; color: var(--primary-dark); }
+    .kpi .lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .kpi .hint { font-size: 11px; color: var(--primary); margin-top: 6px; font-weight: 600; }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+    .card h2, .card h3 { margin: 0 0 12px; font-size: 16px; color: var(--primary-dark); }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+    .filter-pill {
+      padding: 5px 12px; border-radius: 99px; border: 1px solid var(--border); background: #fff;
+      font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer;
+    }
+    .filter-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* Notices & RM Missed Alert Popup Banner */
+    .unit-notice {
+      background: var(--blue-bg); color: var(--blue); border-left: 4px solid var(--blue);
+      padding: 10px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; margin-bottom: 14px;
+    }
+    .rm-missed-popup {
+      background: var(--red-bg); color: var(--red); border: 1px solid #fca5a5; border-left: 5px solid var(--red);
+      padding: 12px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 14px;
+      box-shadow: 0 4px 12px rgba(185,28,28,0.12);
+    }
+    .rm-missed-popup b { display: block; margin-bottom: 4px; font-size: 14px; }
+
+    /* Vendor Black Row for Missed Service Requested */
+    tr.missed-black-row {
+      background: #0f172a !important;
+      color: #f8fafc !important;
+    }
+    tr.missed-black-row td {
+      color: #f8fafc !important;
+      border-bottom-color: #334155 !important;
+    }
+    tr.missed-black-row small { color: #cbd5e1 !important; }
+    tr.missed-black-row .note-box {
+      background: #1e293b; color: #fecaca; border-left-color: #ef4444;
+    }
+    .missed-popup-note {
+      display: inline-block; background: #ef4444; color: #fff; font-size: 11px;
+      font-weight: 800; padding: 3px 8px; border-radius: 6px; margin-left: 6px;
+      letter-spacing: 0.4px; text-transform: uppercase;
+      box-shadow: 0 2px 8px rgba(239,68,68,0.45);
+    }
+
+    /* Repeater & Point Cards */
+    .item-row {
+      display: grid; grid-template-columns: 1fr 1fr 1.2fr 1.4fr auto; gap: 10px; align-items: start;
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 8px;
+    }
+    @media (max-width: 900px) { .item-row { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 560px) { .item-row { grid-template-columns: 1fr; } }
+    .point-card {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; margin-bottom: 8px; font-size: 12px;
+    }
+    .point-head { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+    .photo-strip { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .photo-strip img {
+      width: 48px; height: 48px; object-fit: cover; border-radius: 5px;
+      cursor: pointer; flex-shrink: 0; border: 1px solid var(--border);
+    }
+    .point-close-box {
+      background: var(--green-bg); border: 1px solid #bbf7d0; border-radius: 6px;
+      padding: 6px 8px; margin-top: 6px; font-size: 12px; color: var(--green);
+    }
+    .meta-tags { display: flex; gap: 5px; flex-wrap: wrap; margin: 4px 0; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: #f8fafc; font-weight: 700; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .b-green { background: var(--green-bg); color: var(--green); }
+    .b-amber { background: var(--amber-bg); color: var(--amber); }
+    .b-red { background: var(--red-bg); color: var(--red); }
+    .b-blue { background: var(--blue-bg); color: var(--blue); }
+    .thumb { width: 52px; height: 52px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); cursor: pointer; }
+    .note-box { background: #f8fafc; border-left: 3px solid var(--primary); padding: 6px 8px; margin-top: 4px; font-size: 12px; border-radius: 4px; }
+    .note-box.auto-alert { background: var(--red-bg); border-left-color: var(--red); color: var(--red); }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: flex;
+      align-items: center; justify-content: center; z-index: 50; padding: 16px;
+    }
+    .modal { background: #fff; border-radius: 12px; padding: 20px; width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; }
+    .modal img.full { width: 100%; border-radius: 8px; border: 1px solid var(--border); }
+    .toast {
+      position: fixed; bottom: 18px; right: 18px; background: var(--primary-dark); color: #fff;
+      padding: 10px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; z-index: 60;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    }
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .toggle-row input { width: auto; }
+  </style>
+</head>
+<body>
+
+  <!-- UNIFIED LOGIN SCREEN -->
+  <div id="loginView">
+    <div class="login-card">
+      <h1 id="loginTitle">PestGuard 377</h1>
+      <p id="loginSubtitle">Multi-Vendor Pest Control Compliance Portal</p>
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="loginId">User ID</label>
+          <input id="loginId" type="text" placeholder="Enter your ID" autocomplete="username" required />
+        </div>
+        <div class="form-group">
+          <label for="loginPass">Password</label>
+          <input id="loginPass" type="password" placeholder="Enter your password" autocomplete="current-password" required />
+        </div>
+        <button type="submit" class="btn btn-block">Sign In</button>
+        <div id="loginErr" class="err"></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN APPLICATION -->
+  <div id="appView" class="hidden">
+    <header>
+      <div class="header-left">
+        <button class="hamburger" aria-label="Open menu" onclick="toggleDrawer(true)">
+          <span></span><span></span><span></span>
+        </button>
+        <div class="brand">
+          <span id="headerTitle">PestGuard 377</span>
+          <small id="headerSub">India Unit Compliance System</small>
+        </div>
+      </div>
+      <div class="user-pill">
+        <span id="userBadge"></span>
+      </div>
+    </header>
+    <main id="mainContent"></main>
+  </div>
+
+  <!-- 3-LINE SLIDE-OUT MENU DRAWER -->
+  <div id="drawerBackdrop" class="drawer-backdrop hidden" onclick="toggleDrawer(false)"></div>
+  <aside id="drawer" class="drawer hidden">
+    <div class="drawer-head">
+      <b id="drawerTitle">Menu</b>
+      <button class="drawer-close" onclick="toggleDrawer(false)">&times;</button>
+    </div>
+    <div id="drawerLinks" class="drawer-links"></div>
+    <div class="drawer-foot">
+      <button class="btn btn-outline btn-block" onclick="logout()">Logout</button>
+    </div>
+  </aside>
+
+  <!-- MODAL -->
+  <div id="modalBg" class="modal-bg hidden" onclick="if(event.target===this) closeModal()">
+    <div class="modal" id="modalBody"></div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+<script>
+const STORAGE_KEY = 'pestguard377_db_v12';
+const MAX_SCHEDULES_PER_MONTH = 4;
+
+const REGIONS = ['North', 'East', 'West', 'South', 'Central', 'Sri Lanka'];
+const STATES_BY_REGION = {
+  'North': ['Delhi', 'Haryana', 'Punjab', 'Uttar Pradesh', 'Uttarakhand', 'Himachal Pradesh', 'Jammu & Kashmir', 'Chandigarh', 'Rajasthan'],
+  'East': ['West Bengal', 'Odisha', 'Bihar', 'Jharkhand', 'Assam', 'Sikkim', 'Meghalaya', 'Tripura', 'Manipur', 'Nagaland', 'Arunachal Pradesh', 'Mizoram'],
+  'West': ['Maharashtra', 'Gujarat', 'Goa', 'Dadra & Nagar Haveli and Daman & Diu'],
+  'South': ['Karnataka', 'Tamil Nadu', 'Telangana', 'Andhra Pradesh', 'Kerala', 'Puducherry'],
+  'Central': ['Madhya Pradesh', 'Chhattisgarh'],
+  'Sri Lanka': ['Western Province', 'Central Province', 'Southern Province', 'Northern Province', 'Eastern Province', 'North Western', 'North Central', 'Uva', 'Sabaragamuwa']
+};
+const ALL_STATES = Object.values(STATES_BY_REGION).flat();
+
+const AREAS = [
+  'Candy', 'Postmix', 'Concession', 'Back Area', 'Store',
+  'Gents Washroom', 'Ladies Washroom', 'Insignia Gents Washroom', 'Insignia Ladies Washroom',
+  'Auditorium', 'Janitor Room', 'Back Office', 'Box Office',
+  'Projection Room', 'Staff Locker', 'Lobby', 'Security Point', 'Other'
+];
+
+const PESTS = [
+  'Roaches', 'Rodents', 'Bed Bugs', 'Flies', 'Mosquitoes', 'Centipede', 'Other Pests'
+];
+
+const capturedPhotosMap = {};
+
+function getAreaOptions(selected = '') {
+  return AREAS.map(a => `<option value="${a}" ${a === selected ? 'selected' : ''}>${a}</option>`).join('');
+}
+function getPestOptions(selected = '') {
+  return PESTS.map(p => `<option value="${p}" ${p === selected ? 'selected' : ''}>${p}</option>`).join('');
+}
+function getRegionOptions(includeAll = false, selected = '') {
+  const list = includeAll ? ['ALL', ...REGIONS] : REGIONS;
+  return list.map(r => `<option value="${r}" ${r === selected ? 'selected' : ''}>${r}</option>`).join('');
+}
+function getStateOptions(region = '') {
+  const list = (region && STATES_BY_REGION[region]) ? STATES_BY_REGION[region] : ALL_STATES;
+  return list.map(st => `<option value="${st}">${st}</option>`).join('');
+}
+function syncUnitStateDropdown() {
+  const regEl = document.getElementById('unRegion');
+  const stEl = document.getElementById('unState');
+  if (!regEl || !stEl) return;
+  stEl.innerHTML = getStateOptions(regEl.value);
+}
+
+function nowISO() { return new Date().toISOString(); }
+function todayISO() { return new Date().toISOString().slice(0, 10); }
+function currentYear() { return new Date().getFullYear(); }
+function offsetISO(days) { return new Date(Date.now() + days * 86400000).toISOString().slice(0, 10); }
+function offsetDateTimeISO(days) { return new Date(Date.now() + days * 86400000).toISOString(); }
+
+function fmtDateTime(isoStr) {
+  if (!isoStr) return '-';
+  const d = new Date(isoStr.length === 10 ? isoStr + 'T00:00:00' : isoStr);
+  if (isNaN(d)) return isoStr;
+  return d.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+function calcGapText(startIso, endIso) {
+  if (!startIso || !endIso) return 'Open';
+  const s = new Date(startIso.length === 10 ? startIso + 'T00:00:00' : startIso);
+  const e = new Date(endIso.length === 10 ? endIso + 'T00:00:00' : endIso);
+  const diffMs = Math.max(0, e - s);
+  const days = Math.floor(diffMs / 86400000);
+  const hrs = Math.floor((diffMs % 86400000) / 3600000);
+  return days > 0 ? `${days}d ${hrs}h` : `${hrs}h`;
+}
+
+function daysBetween(dateStr) {
+  const d1 = new Date((dateStr || todayISO()).slice(0, 10) + 'T00:00:00');
+  const d2 = new Date(todayISO() + 'T00:00:00');
+  return Math.floor((d2 - d1) / 86400000);
+}
+function monthKey(dateStr) { return (dateStr || '').slice(0, 7); }
+
+function isAdmin() { return currentUser && currentUser.role === 'admin'; }
+
+/* Pan-India 30-day rule */
+function isVisibleToUserRecord(recordDateStr) {
+  if (currentUser && currentUser.role === 'panindia') {
+    return daysBetween(recordDateStr) >= 30;
+  }
+  return true;
+}
+
+const DEFAULT_DB = {
+  settings: {
+    appTitle: 'PestGuard 377',
+    appSubtitle: 'Multi-Vendor Pest Control Compliance Portal',
+    modules: { schedules: true, issues: true, audits: true }
+  },
+  users: [
+    { id: 'admin', password: 'admin@2026', name: 'System Administrator', role: 'admin', region: 'ALL', regions: [], unitCode: '', unitCodes: [], rmId: '', vendorId: '' },
+    { id: 'panindia', password: 'pass123', name: 'Pan-India Head', role: 'panindia', region: 'ALL', regions: [], unitCode: '', unitCodes: [], rmId: '', vendorId: '' },
+    { id: 'rm_east', password: 'pass123', name: 'RM East India', role: 'rm', region: 'East', regions: ['East'], unitCode: '', unitCodes: [], rmId: '', vendorId: '' },
+    { id: 'rm_south', password: 'pass123', name: 'RM South India', role: 'rm', region: 'South', regions: ['South'], unitCode: '', unitCodes: [], rmId: '', vendorId: '' },
+    { id: 'vendorA', password: 'pass123', name: 'Vendor A (PestShield)', role: 'vendor', region: 'East', regions: ['East'], unitCode: '', unitCodes: ['1001', '1003'], rmId: '', vendorId: 'vendorA' },
+    { id: 'vendorB', password: 'pass123', name: 'Vendor B (BioCare)', role: 'vendor', region: 'South', regions: ['South'], unitCode: '', unitCodes: ['1002', '1004'], rmId: '', vendorId: 'vendorB' },
+    { id: '1001', password: 'unit1001', name: 'Unit 1001 Manager', role: 'unit', region: 'East', regions: [], unitCode: '1001', unitCodes: [], rmId: 'rm_east', vendorId: 'vendorA' },
+    { id: '1002', password: 'unit1002', name: 'Unit 1002 Manager', role: 'unit', region: 'South', regions: [], unitCode: '1002', unitCodes: [], rmId: 'rm_south', vendorId: 'vendorB' }
+  ],
+  units: [
+    { code: '1001', name: 'Kolkata City Center', region: 'East', state: 'West Bengal', rmId: 'rm_east', vendorId: 'vendorA' },
+    { code: '1002', name: 'Bengaluru Indiranagar', region: 'South', state: 'Karnataka', rmId: 'rm_south', vendorId: 'vendorB' },
+    { code: '1003', name: 'Bhubaneswar Mall', region: 'East', state: 'Odisha', rmId: 'rm_east', vendorId: 'vendorA' },
+    { code: '1004', name: 'Chennai Express', region: 'South', state: 'Tamil Nadu', rmId: 'rm_south', vendorId: 'vendorB' }
+  ],
+  schedules: [
+    {
+      id: 'SCH-1', unitCode: '1001', vendorId: 'vendorA', date: todayISO(),
+      status: 'Open for Service', approvedByUnit: true, requestedDate: '', requestNote: '',
+      serviceRequested: false, missedAt: '', missedHistory: [],
+      servicingPhotos: [], servicingAt: '',
+      proofPhoto: '', proofAt: '', doneNote: '', doneAt: ''
+    },
+    {
+      id: 'SCH-2', unitCode: '1001', vendorId: 'vendorA', date: offsetISO(5),
+      status: 'Pending Unit Approval', approvedByUnit: false, requestedDate: '', requestNote: '',
+      serviceRequested: false, missedAt: '', missedHistory: [],
+      servicingPhotos: [], servicingAt: '',
+      proofPhoto: '', proofAt: '', doneNote: '', doneAt: ''
+    }
+  ],
+  issues: [
+    {
+      id: 'ISS-101', unitCode: '1001', vendorId: 'vendorA', raisedBy: 'Unit 1001 Manager',
+      items: [
+        { id: 'PT-1', area: 'Store', pest: 'Rodents', photos: [], note: 'Rodent activity spotted near rear storage door.', status: 'Open', closePhotos: [], closeNote: '', closedBy: '', closedAt: '' },
+        { id: 'PT-2', area: 'Concession', pest: 'Flies', photos: [], note: 'Small flies observed near pantry sink drain.', status: 'Open', closePhotos: [], closeNote: '', closedBy: '', closedAt: '' }
+      ],
+      status: 'Open', createdAt: nowISO()
+    }
+  ],
+  audits: [
+    {
+      id: 'AUD-1', unitCode: '1001', vendorId: 'vendorA',
+      items: [
+        { id: 'APT-1', area: 'Back Area', pest: 'Rodents', photos: [], note: 'Gap under pantry door needs rubber strip sealing.', status: 'Open', closePhotos: [], closeNote: '', closedBy: '', closedAt: '' },
+        { id: 'APT-2', area: 'Janitor Room', pest: 'Roaches', photos: [], note: 'Dry waste bin lid missing in back corridor.', status: 'Open', closePhotos: [], closeNote: '', closedBy: '', closedAt: '' }
+      ],
+      createdAt: offsetDateTimeISO(-33), status: 'Open'
+    },
+    {
+      id: 'AUD-2', unitCode: '1002', vendorId: 'vendorB',
+      items: [
+        { id: 'APT-3', area: 'Lobby', pest: 'Mosquitoes', photos: [], note: 'Water stagnation under outdoor AC drain pipe.', status: 'Open', closePhotos: [], closeNote: '', closedBy: '', closedAt: '' }
+      ],
+      createdAt: offsetDateTimeISO(-10), status: 'Open'
+    }
+  ]
+};
+
+let db = loadDB();
+let currentUser = null;
+let activeTab = 'dashboard';
+let listFilter = 'all';
+
+/* REPORT FILTER STATE */
+let reportRegionFilter = 'ALL';
+let reportMode = 'month';
+let reportMonth = todayISO().slice(0, 7);
+let reportStartMonth = todayISO().slice(0, 7);
+let reportEndMonth = todayISO().slice(0, 7);
+let reportQuarter = 'Q' + (Math.floor(new Date().getMonth() / 3) + 1);
+let reportQuarterYear = String(currentYear());
+let reportYear = String(currentYear());
+
+function loadDB() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_DB));
+  return JSON.parse(JSON.stringify(DEFAULT_DB));
+}
+
+function saveDB() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    return true;
+  } catch (e) {
+    toast('Storage full! Download backup or remove old photos.');
+    return false;
+  }
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.add('hidden'), 3200);
+}
+function openModal(html) {
+  document.getElementById('modalBody').innerHTML = html;
+  document.getElementById('modalBg').classList.remove('hidden');
+}
+function closeModal() { document.getElementById('modalBg').classList.add('hidden'); }
+function viewPhoto(src, title) {
+  openModal(`<h3>${title || 'Photo'}</h3><img class="full" src="${src}" /><div style="margin-top:12px;text-align:right;"><button class="btn" onclick="closeModal()">Close</button></div>`);
+}
+
+/* GPS LOCATION + 200-300KB COMPRESSION + BOTTOM-RIGHT STAMP */
+function getCurrentLocationText() {
+  return new Promise((resolve) => {
+    if (!navigator.geolocation) return resolve('Location: Not supported');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos.coords.latitude.toFixed(6);
+        const lng = pos.coords.longitude.toFixed(6);
+        const acc = Math.round(pos.coords.accuracy || 0);
+        resolve(`GPS: ${lat}, ${lng} (±${acc}m)`);
+      },
+      () => resolve('Location: Unavailable / Permission denied'),
+      { enableHighAccuracy: true, timeout: 7000, maximumAge: 30000 }
+    );
+  });
+}
+
+function dataUrlByteSize(dataUrl) {
+  const base64Len = (dataUrl.split(',')[1] || '').length;
+  return Math.round((base64Len * 3) / 4);
+}
+
+function compressAndStampImage(file, stampLines = null, targetMinKB = 200, targetMaxKB = 300) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onerror = () => resolve('');
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onerror = () => resolve(e.target.result || '');
+      img.onload = () => {
+        const maxDim = 1280;
+        let scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+
+        function renderCanvas(s) {
+          canvas.width = Math.max(1, Math.round(img.width * s));
+          canvas.height = Math.max(1, Math.round(img.height * s));
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          if (stampLines && stampLines.length) {
+            const fontSize = Math.max(13, Math.round(canvas.width * 0.024));
+            ctx.font = `600 ${fontSize}px system-ui, -apple-system, sans-serif`;
+            const lineH = Math.round(fontSize * 1.35);
+            const padX = Math.round(fontSize * 0.8);
+            const padY = Math.round(fontSize * 0.55);
+            const maxTextW = Math.max(...stampLines.map(l => ctx.measureText(l).width));
+            const boxW = Math.min(canvas.width - 16, maxTextW + padX * 2);
+            const boxH = stampLines.length * lineH + padY * 2;
+            const bx = canvas.width - boxW - 10;
+            const by = canvas.height - boxH - 10;
+
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+            ctx.fillRect(bx, by, boxW, boxH);
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'top';
+            stampLines.forEach((line, idx) => {
+              ctx.fillText(line, canvas.width - 10 - padX, by + padY + idx * lineH, boxW - padX * 2);
+            });
+          }
+        }
+
+        renderCanvas(scale);
+
+        let quality = 0.85;
+        let dataUrl = canvas.toDataURL('image/jpeg', quality);
+        let kb = dataUrlByteSize(dataUrl) / 1024;
+
+        let tries = 0;
+        while (kb > targetMaxKB && quality > 0.35 && tries < 8) {
+          quality -= 0.08;
+          dataUrl = canvas.toDataURL('image/jpeg', quality);
+          kb = dataUrlByteSize(dataUrl) / 1024;
+          tries++;
+        }
+        tries = 0;
+        while (kb > targetMaxKB && scale > 0.4 && tries < 5) {
+          scale *= 0.82;
+          renderCanvas(scale);
+          dataUrl = canvas.toDataURL('image/jpeg', quality);
+          kb = dataUrlByteSize(dataUrl) / 1024;
+          tries++;
+        }
+        if (kb < targetMinKB && quality < 0.94) {
+          dataUrl = canvas.toDataURL('image/jpeg', 0.94);
+        }
+        resolve(dataUrl);
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+/* CAMERA-ONLY PICKER */
+function buildCameraOnlyPickerHtml(prefix, single = false) {
+  const camId = `${prefix}_cam`;
+  const cntId = `${prefix}_cnt`;
+  const gridId = `${prefix}_grid`;
+  capturedPhotosMap[prefix] = [];
+  return `
+    <div class="photo-picker" data-prefix="${prefix}">
+      <div class="photo-picker-btns">
+        <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('${camId}').click()">Take Photo (Camera)</button>
+      </div>
+      <input id="${camId}" type="file" accept="image/*" capture="environment" onchange="handleCameraCapture('${prefix}', ${single})" />
+      <span id="${cntId}" class="photo-count"></span>
+      <div id="${gridId}" class="photo-mini-grid"></div>
+    </div>`;
+}
+
+async function handleCameraCapture(prefix, single = false) {
+  const cam = document.getElementById(`${prefix}_cam`);
+  const file = cam && cam.files && cam.files[0];
+  if (!file) return;
+  const cntEl = document.getElementById(`${prefix}_cnt`);
+  if (cntEl) cntEl.textContent = 'Stamping GPS, date & compressing...';
+
+  const locText = await getCurrentLocationText();
+  const dateTimeText = new Date().toLocaleString('en-IN', {
+    day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit'
+  });
+  const stampedUrl = await compressAndStampImage(file, [dateTimeText, locText], 200, 300);
+
+  if (!capturedPhotosMap[prefix]) capturedPhotosMap[prefix] = [];
+  if (stampedUrl) {
+    if (single) capturedPhotosMap[prefix] = [stampedUrl];
+    else capturedPhotosMap[prefix].push(stampedUrl);
+  }
+  cam.value = '';
+
+  const kb = stampedUrl ? Math.round(dataUrlByteSize(stampedUrl) / 1024) : 0;
+  if (cntEl) {
+    const n = capturedPhotosMap[prefix].length;
+    cntEl.textContent = `${n} photo${n > 1 ? 's' : ''} captured (last: ~${kb} KB)`;
+  }
+  const grid = document.getElementById(`${prefix}_grid`);
+  if (grid) {
+    grid.innerHTML = capturedPhotosMap[prefix]
+      .map((src, i) => `<img src="${src}" onclick="viewPhoto('${src}', 'Captured Photo #${i + 1}')" />`)
+      .join('');
+  }
+}
+
+function getCapturedCameraPhotos(prefix) {
+  const list = capturedPhotosMap[prefix] ? [...capturedPhotosMap[prefix]] : [];
+  delete capturedPhotosMap[prefix];
+  return list;
+}
+
+function getUnit(code) {
+  return db.units.find(u => u.code === code) || { code, name: 'Unknown', region: '-', state: '-', rmId: '', vendorId: '' };
+}
+function getVendorName(id) {
+  const u = db.users.find(x => x.id === id);
+  return u ? u.name : (id || '-');
+}
+function getRmName(id) {
+  const u = db.users.find(x => x.id === id);
+  return u ? u.name : (id || '-');
+}
+function countSchedulesForMonth(unitCode, yyyyMm) {
+  return db.schedules.filter(s => s.unitCode === unitCode && monthKey(s.date) === yyyyMm).length;
+}
+
+function applyBranding() {
+  document.title = db.settings.appTitle;
+  document.getElementById('loginTitle').textContent = db.settings.appTitle;
+  document.getElementById('loginSubtitle').textContent = db.settings.appSubtitle;
+  document.getElementById('headerTitle').textContent = db.settings.appTitle;
+  document.getElementById('headerSub').textContent = db.settings.appSubtitle;
+}
+applyBranding();
+
+/* DRAWER MENU */
+function toggleDrawer(open) {
+  document.getElementById('drawer').classList.toggle('hidden', !open);
+  document.getElementById('drawerBackdrop').classList.toggle('hidden', !open);
+}
+
+/* LOGIN / LOGOUT */
+document.getElementById('loginForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const id = document.getElementById('loginId').value.trim();
+  const pass = document.getElementById('loginPass').value;
+  const user = db.users.find(u => u.id === id && u.password === pass);
+  if (!user) {
+    document.getElementById('loginErr').textContent = 'Invalid User ID or Password.';
+    return;
+  }
+  document.getElementById('loginErr').textContent = '';
+  currentUser = user;
+  document.getElementById('loginView').classList.add('hidden');
+  document.getElementById('appView').classList.remove('hidden');
+  document.getElementById('userBadge').textContent = `${user.name} (${user.role.toUpperCase()})`;
+  document.getElementById('drawerTitle').textContent = user.name;
+  activeTab = 'dashboard';
+  listFilter = 'all';
+  reportRegionFilter = (user.role === 'rm') ? user.region : 'ALL';
+  buildMenu();
+  render();
+});
+
+function logout() {
+  toggleDrawer(false);
+  currentUser = null;
+  document.getElementById('loginForm').reset();
+  document.getElementById('appView').classList.add('hidden');
+  document.getElementById('loginView').classList.remove('hidden');
+}
+
+function getVisibleUnits() {
+  if (currentUser.role === 'admin' || currentUser.role === 'panindia') return db.units;
+  if (currentUser.role === 'rm') {
+    return db.units.filter(u => u.rmId === currentUser.id);
+  }
+  if (currentUser.role === 'vendor') {
+    const vid = currentUser.vendorId || currentUser.id;
+    const assignedCodes = Array.isArray(currentUser.unitCodes) ? currentUser.unitCodes : [];
+    return db.units.filter(u => u.vendorId === vid || assignedCodes.includes(u.code));
+  }
+  if (currentUser.role === 'unit') return db.units.filter(u => u.code === currentUser.unitCode);
+  return [];
+}
+
+function renderRmMissedAlertBanner() {
+  if (!currentUser || currentUser.role !== 'rm') return '';
+  const codes = new Set(getVisibleUnits().map(u => u.code));
+  const missedList = db.schedules.filter(s => codes.has(s.unitCode) && s.status.startsWith('Missed'));
+  if (missedList.length === 0) return '';
+  const lines = missedList.map(s => {
+    const u = getUnit(s.unitCode);
+    return `• <b>${u.code} (${u.name})</b> — Date: <b>${s.date}</b> — <span class="badge b-red">${s.status}</span>`;
+  }).join('<br>');
+  return `
+    <div class="rm-missed-popup">
+      <b>Alert: Missed / Requested Service on Your Assigned Unit(s) (${missedList.length})</b>
+      <div>${lines}</div>
+    </div>`;
+}
+
+function buildMenu() {
+  const m = db.settings.modules;
+  const units = getVisibleUnits();
+  const codes = new Set(units.map(u => u.code));
+  const missedCount = db.schedules.filter(s => codes.has(s.unitCode) && s.status.startsWith('Missed')).length;
+  const openIss = db.issues.filter(i => codes.has(i.unitCode) && i.status === 'Open' && isVisibleToUserRecord(i.createdAt)).length;
+  const openAud = db.audits.filter(a => codes.has(a.unitCode) && a.status === 'Open' && isVisibleToUserRecord(a.createdAt)).length;
+
+  const tabs = [{ id: 'dashboard', label: 'Dashboard' }];
+  if (m.schedules) tabs.push({ id: 'schedules', label: 'Schedules & Servicing', badge: missedCount ? `${missedCount} missed` : '', bClass: 'b-red' });
+  if (m.issues) tabs.push({ id: 'issues', label: 'Issues', badge: openIss ? `${openIss}` : '', bClass: 'b-amber' });
+  if (m.audits) tabs.push({ id: 'audits', label: 'Audits (30-Day)', badge: openAud ? `${openAud}` : '', bClass: 'b-blue' });
+  if (currentUser.role !== 'unit') tabs.push({ id: 'reports', label: 'Reports & Export' });
+  if (currentUser.role === 'admin') {
+    tabs.push({ id: 'admin_users', label: 'Admin: Logins & Passwords' });
+    tabs.push({ id: 'admin_units', label: 'Admin: Units' });
+    tabs.push({ id: 'admin_settings', label: 'Admin: App Control' });
+  }
+
+  document.getElementById('drawerLinks').innerHTML = tabs.map(t =>
+    `<button class="drawer-btn ${t.id === activeTab ? 'active' : ''}" onclick="goTo('${t.id}', 'all')">
+      <span>${t.label}</span>
+      ${t.badge ? `<span class="badge ${t.bClass}">${t.badge}</span>` : ''}
+    </button>`
+  ).join('');
+}
+
+function goTo(tabId, filter = 'all') {
+  activeTab = tabId;
+  listFilter = filter;
+  toggleDrawer(false);
+  buildMenu();
+  render();
+}
+
+function render() {
+  applyBranding();
+  const el = document.getElementById('mainContent');
+  if (activeTab === 'dashboard') el.innerHTML = renderDashboard();
+  else if (activeTab === 'schedules') el.innerHTML = renderSchedules();
+  else if (activeTab === 'issues') {
+    el.innerHTML = renderIssues();
+    const r = document.getElementById('issueRepeater');
+    if (r && r.children.length === 0) addRepeaterRow('issueRepeater');
+  }
+  else if (activeTab === 'audits') {
+    el.innerHTML = renderAudits();
+    const r = document.getElementById('auditRepeater');
+    if (r && r.children.length === 0) addRepeaterRow('auditRepeater');
+  }
+  else if (activeTab === 'reports' && currentUser.role !== 'unit') el.innerHTML = renderReports();
+  else if (activeTab === 'admin_users') {
+    el.innerHTML = renderAdminUsers();
+    toggleRoleFields();
+  }
+  else if (activeTab === 'admin_units') el.innerHTML = renderAdminUnits();
+  else if (activeTab === 'admin_settings') el.innerHTML = renderAdminSettings();
+}
+
+/* REPEATER (CAMERA-ONLY FOR ISSUES & AUDITS) */
+let repCounter = 0;
+function addRepeaterRow(containerId) {
+  const c = document.getElementById(containerId);
+  if (!c) return;
+  repCounter++;
+  const prefix = `rep_${containerId}_${repCounter}`;
+  const row = document.createElement('div');
+  row.className = 'item-row';
+  row.dataset.prefix = prefix;
+  row.innerHTML = `
+    <div><label>Area</label><select class="rep-area">${getAreaOptions()}</select></div>
+    <div><label>Select Pest</label><select class="rep-pest">${getPestOptions()}</select></div>
+    <div><label>Camera Photo(s) ${isAdmin() ? '' : '*'}</label>${buildCameraOnlyPickerHtml(prefix, false)}</div>
+    <div><label>Note</label><textarea class="rep-note" placeholder="Describe this point..."></textarea></div>
+    <div style="display:flex;align-items:flex-end;height:100%;"><button type="button" class="btn btn-danger btn-sm" onclick="this.closest('.item-row').remove()">Remove</button></div>`;
+  c.appendChild(row);
+}
+
+/* DASHBOARD */
+function renderDashboard() {
+  const units = getVisibleUnits();
+  const codes = new Set(units.map(u => u.code));
+  const sch = db.schedules.filter(s => codes.has(s.unitCode));
+  const done = sch.filter(s => s.status === 'Completed').length;
+  const pendingApp = sch.filter(s => s.status === 'Pending Unit Approval').length;
+  const missed = sch.filter(s => s.status.startsWith('Missed')).length;
+  const iss = db.issues.filter(i => codes.has(i.unitCode) && i.status === 'Open' && isVisibleToUserRecord(i.createdAt)).length;
+  const aud = db.audits.filter(a => codes.has(a.unitCode) && a.status === 'Open' && isVisibleToUserRecord(a.createdAt));
+  const escalated = aud.filter(a => daysBetween(a.createdAt) >= 30).length;
+  const thisMonth = todayISO().slice(0, 7);
+
+  let rows = units.map(u => {
+    const used = countSchedulesForMonth(u.code, thisMonth);
+    const next = sch.find(s => s.unitCode === u.code);
+    return `<tr>
+      <td><b>${u.code}</b></td>
+      <td>${u.name}</td>
+      <td>${u.region} / ${u.state}</td>
+      <td>${getRmName(u.rmId)}</td>
+      <td>${getVendorName(u.vendorId)}</td>
+      <td><span class="badge ${used >= MAX_SCHEDULES_PER_MONTH ? 'b-red' : 'b-blue'}">${used} / ${MAX_SCHEDULES_PER_MONTH}</span></td>
+      <td>${next ? `${next.date} <span class="badge ${next.status==='Completed'?'b-green':next.status.startsWith('Missed')?'b-red':next.status==='Pending Unit Approval'?'b-amber':'b-blue'}">${next.status}</span>` : '<span class="badge b-amber">No Schedule</span>'}</td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="7">No units mapped yet.</td></tr>`;
+
+  const panNote = currentUser.role === 'panindia'
+    ? `<div class="unit-notice">Pan-India View: All RMs & Units are covered here. Only audits and issues that are 30 days or older (escalated) are visible.</div>`
+    : '';
+
+  return `${renderRmMissedAlertBanner()}${panNote}
+    <div class="grid-4">
+      <div class="kpi clickable" onclick="goTo('schedules', 'completed')">
+        <div class="num">${done}/${sch.length}</div>
+        <div class="lbl">Services Done</div>
+        <div class="hint">View done services &rarr;</div>
+      </div>
+      <div class="kpi clickable" onclick="goTo('schedules', 'approval')">
+        <div class="num" style="color:${pendingApp ? 'var(--amber)' : 'var(--primary-dark)'}">${pendingApp}</div>
+        <div class="lbl">Pending Unit Approval</div>
+        <div class="hint">Approve dates &rarr;</div>
+      </div>
+      <div class="kpi clickable" onclick="goTo('schedules', 'missed')">
+        <div class="num" style="color:${missed ? 'var(--red)' : 'var(--primary-dark)'}">${missed}</div>
+        <div class="lbl">Missed Services</div>
+        <div class="hint">View missed &rarr;</div>
+      </div>
+      <div class="kpi clickable" onclick="goTo('issues', 'open')">
+        <div class="num">${iss}</div>
+        <div class="lbl">Open Issues</div>
+        <div class="hint">Open issues page &rarr;</div>
+      </div>
+      <div class="kpi clickable" onclick="goTo('audits', 'escalated')">
+        <div class="num" style="color:${escalated ? 'var(--red)' : 'var(--primary-dark)'}">${escalated}</div>
+        <div class="lbl">Escalated Audits (30d+)</div>
+        <div class="hint">View escalated &rarr;</div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Unit & Monthly Quota Overview (${thisMonth})</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Code</th><th>Unit Name</th><th>Region / State</th><th>Assigned RM</th><th>Vendor</th><th>Month Quota</th><th>Latest Service</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+/* SCHEDULES & SERVICING (TECHNICIAN VISITED PHOTO + SERVICE RECORD + DOWNLOAD REPORT) */
+function renderSchedules() {
+  const units = getVisibleUnits();
+  const codes = new Set(units.map(u => u.code));
+  let list = db.schedules.filter(s => codes.has(s.unitCode));
+
+  if (listFilter === 'completed') list = list.filter(s => s.status === 'Completed');
+  else if (listFilter === 'approval') list = list.filter(s => s.status === 'Pending Unit Approval');
+  else if (listFilter === 'missed') list = list.filter(s => s.status.startsWith('Missed'));
+  else if (listFilter === 'open') list = list.filter(s => s.status === 'Open for Service');
+
+  const unitNotice = (currentUser.role === 'unit')
+    ? `<div class="unit-notice">Reminder: Approve scheduled dates to open them for service. On the assigned date, upload both Technician Visited Photo and the Service Record via Camera, then Mark Done.</div>`
+    : '';
+
+  let vendorForm = '';
+  if (currentUser.role === 'vendor' || currentUser.role === 'admin') {
+    vendorForm = `
+      <div class="card">
+        <h3>Send Monthly Service Schedule (Max ${MAX_SCHEDULES_PER_MONTH} per Unit / Month)</h3>
+        <div class="form-group" style="max-width:320px;">
+          <label>Select Unit</label>
+          <select id="schUnit" onchange="updateQuotaHint()">${units.map(u => `<option value="${u.code}">${u.code} - ${u.name}</option>`).join('')}</select>
+        </div>
+        <div class="row">
+          <div class="form-group"><label>Date 1</label><input id="schDate1" type="date" value="${todayISO()}" onchange="updateQuotaHint()" /></div>
+          <div class="form-group"><label>Date 2 (Optional)</label><input id="schDate2" type="date" /></div>
+          <div class="form-group"><label>Date 3 (Optional)</label><input id="schDate3" type="date" /></div>
+          <div class="form-group"><label>Date 4 (Optional)</label><input id="schDate4" type="date" /></div>
+        </div>
+        <div class="toolbar">
+          <button type="button" class="btn" onclick="addMultipleSchedules()">Send Schedule</button>
+          <span id="quotaHint" style="font-size:12px;color:var(--muted);"></span>
+        </div>
+      </div>`;
+  }
+
+  let rows = list.map(s => {
+    const u = getUnit(s.unitCode);
+    const diff = daysBetween(s.date);
+    const isVendorBlack = (currentUser.role === 'vendor' || currentUser.role === 'admin') && s.status === 'Missed - Service Requested';
+
+    let badge = s.status === 'Completed' ? 'b-green'
+      : (s.status.startsWith('Missed') ? 'b-red'
+      : (s.status === 'Pending Unit Approval' || s.status === 'Reschedule Requested' ? 'b-amber' : 'b-blue'));
+
+    const srvPhotos = s.servicingPhotos || [];
+    const srvStrip = srvPhotos.length
+      ? `<div class="photo-strip">${srvPhotos.map((p, i) => `<img src="${p}" onclick="viewPhoto('${p}','Technician Visited Photo #${i+1} - ${s.date}')" />`).join('')}</div>`
+      : `<div style="font-size:11px;color:${isVendorBlack ? '#cbd5e1' : 'var(--muted)'};">No technician visited photo</div>`;
+
+    const recHtml = s.proofPhoto
+      ? `<div style="margin-top:6px;"><img class="thumb" src="${s.proofPhoto}" onclick="viewPhoto('${s.proofPhoto}', 'Service Record - Unit ${s.unitCode}')" /><div class="note-box">Record: ${s.proofAt}</div></div>`
+      : `<div style="font-size:11px;color:${isVendorBlack ? '#cbd5e1' : 'var(--muted)'};margin-top:4px;">No service record</div>`;
+
+    let uploadBtns = '';
+    if ((currentUser.role === 'unit' || currentUser.role === 'admin') && (s.status === 'Open for Service' || s.status === 'Completed')) {
+      uploadBtns = `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;">
+        <button class="btn btn-outline btn-sm" onclick="openServicingPhotosModal('${s.id}')">Technician Visited Photo</button>
+        <button class="btn btn-outline btn-sm" onclick="openUploadProofModal('${s.id}')">${s.proofPhoto ? 'Replace Service Record' : 'Upload Service Record'}</button>
+      </div>`;
+    }
+
+    let noteHtml = '';
+    if (s.missedAt) noteHtml += `<div class="note-box auto-alert">Marked Missed on ${fmtDateTime(s.missedAt)}</div>`;
+    if (s.requestedDate) noteHtml += `<div class="note-box">Requested Date: <b>${s.requestedDate}</b><br>${s.requestNote || ''}</div>`;
+    if (s.doneAt) noteHtml += `<div class="note-box"><b>Done:</b> ${s.doneNote || 'Marked Done'}<br><small>${s.doneAt}</small></div>`;
+
+    let actions = [];
+    if (s.status === 'Pending Unit Approval') {
+      if (currentUser.role === 'unit' || currentUser.role === 'admin') {
+        actions.push(`<button class="btn btn-sm" onclick="approveScheduleDate('${s.id}')">Approve Date</button>`);
+        actions.push(`<button class="btn btn-outline btn-sm" onclick="openRescheduleModal('${s.id}')">Request Date Change</button>`);
+      }
+      if (currentUser.role === 'vendor' || currentUser.role === 'admin') {
+        actions.push(`<button class="btn btn-outline btn-sm" onclick="vendorReschedule('${s.id}')">Edit Date</button>`);
+      }
+    } else if (s.status === 'Open for Service') {
+      if (currentUser.role === 'unit' || currentUser.role === 'admin') {
+        if (diff === 0 || diff === 1 || currentUser.role === 'admin') {
+          actions.push(`<button class="btn btn-sm" onclick="openMarkDoneModal('${s.id}')">Mark Done</button>`);
+        }
+        actions.push(`<button class="btn btn-danger btn-sm" onclick="markServiceMissed('${s.id}')">Mark Missed</button>`);
+      }
+      if (currentUser.role === 'vendor' || currentUser.role === 'admin') {
+        actions.push(`<button class="btn btn-outline btn-sm" onclick="vendorReschedule('${s.id}')">Reschedule</button>`);
+      }
+    } else if (s.status === 'Missed') {
+      if (currentUser.role === 'unit' || currentUser.role === 'admin') {
+        actions.push(`<button class="btn btn-accent btn-sm" onclick="requestMissedService('${s.id}')">Request Service</button>`);
+      }
+    } else if (s.status === 'Missed - Service Requested') {
+      if (currentUser.role === 'vendor' || currentUser.role === 'admin') {
+        actions.push(`<button class="btn btn-accent btn-sm" onclick="vendorReschedule('${s.id}')">Reschedule Service</button>`);
+      }
+    } else if (s.status === 'Reschedule Requested') {
+      if (currentUser.role === 'vendor' || currentUser.role === 'admin') {
+        actions.push(`<button class="btn btn-accent btn-sm" onclick="approveReschedule('${s.id}')">Approve (${s.requestedDate})</button>`);
+      }
+    }
+
+    if (['unit', 'rm', 'admin'].includes(currentUser.role) && (srvPhotos.length > 0 || s.proofPhoto)) {
+      actions.push(`<button class="btn btn-outline btn-sm" onclick="downloadServiceReport('${s.id}')">Download Service Report</button>`);
+    }
+
+    const missedPopup = isVendorBlack ? `<span class="missed-popup-note">Missed</span>` : '';
+
+    return `<tr class="${isVendorBlack ? 'missed-black-row' : ''}">
+      <td><b>${s.unitCode}</b><br><small>${u.name} (${u.state})</small></td>
+      <td><b>${s.date}</b>${missedPopup}${noteHtml}</td>
+      <td>${getVendorName(s.vendorId)}</td>
+      <td><span class="badge ${badge}">${s.status}</span></td>
+      <td>${srvStrip}${recHtml}${uploadBtns}</td>
+      <td><div style="display:flex;gap:4px;flex-wrap:wrap;">${actions.join('') || '-'}</div></td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="6">No schedules match this filter.</td></tr>`;
+
+  setTimeout(updateQuotaHint, 0);
+  return `${renderRmMissedAlertBanner()}${unitNotice}${vendorForm}
+    <div class="card">
+      <h2>Service Schedules, Technician Visited Photos & Service Records</h2>
+      <div class="toolbar">
+        <button class="filter-pill ${listFilter==='all'?'active':''}" onclick="goTo('schedules','all')">All</button>
+        <button class="filter-pill ${listFilter==='approval'?'active':''}" onclick="goTo('schedules','approval')">Pending Approval</button>
+        <button class="filter-pill ${listFilter==='open'?'active':''}" onclick="goTo('schedules','open')">Open for Service</button>
+        <button class="filter-pill ${listFilter==='completed'?'active':''}" onclick="goTo('schedules','completed')">Done</button>
+        <button class="filter-pill ${listFilter==='missed'?'active':''}" onclick="goTo('schedules','missed')">Missed</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Unit</th><th>Scheduled Date & Alerts</th><th>Vendor</th><th>Status</th><th>Technician Visited & Service Record</th><th>Actions</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function updateQuotaHint() {
+  const hint = document.getElementById('quotaHint');
+  const uEl = document.getElementById('schUnit');
+  const dEl = document.getElementById('schDate1');
+  if (!hint || !uEl || !dEl || !uEl.value) return;
+  const mk = monthKey(dEl.value || todayISO());
+  const used = countSchedulesForMonth(uEl.value, mk);
+  const left = Math.max(0, MAX_SCHEDULES_PER_MONTH - used);
+  hint.innerHTML = `Unit <b>${uEl.value}</b> quota for <b>${mk}</b>: <b>${used} / ${MAX_SCHEDULES_PER_MONTH}</b> used (${left} remaining).`;
+  hint.style.color = left === 0 ? 'var(--red)' : 'var(--muted)';
+}
+
+function addMultipleSchedules() {
+  const unitCode = document.getElementById('schUnit').value;
+  if (!unitCode) return toast('Select a unit');
+  const rawDates = ['schDate1', 'schDate2', 'schDate3', 'schDate4']
+    .map(id => (document.getElementById(id)?.value || '').trim())
+    .filter(Boolean);
+  const dates = [...new Set(rawDates)];
+  if (dates.length === 0) return toast('Select at least one schedule date');
+
+  const monthAdds = {};
+  for (const d of dates) {
+    const mk = monthKey(d);
+    monthAdds[mk] = (monthAdds[mk] || 0) + 1;
+  }
+  for (const mk of Object.keys(monthAdds)) {
+    const existing = countSchedulesForMonth(unitCode, mk);
+    if (existing + monthAdds[mk] > MAX_SCHEDULES_PER_MONTH) {
+      return alert(`Limit exceeded for ${mk}: Unit ${unitCode} already has ${existing}/${MAX_SCHEDULES_PER_MONTH} schedules.`);
+    }
+  }
+
+  const u = getUnit(unitCode);
+  dates.forEach((date, i) => {
+    db.schedules.unshift({
+      id: 'SCH-' + (Date.now() + i), unitCode, vendorId: u.vendorId || currentUser.id,
+      date, status: 'Pending Unit Approval', approvedByUnit: false,
+      requestedDate: '', requestNote: '', serviceRequested: false, missedAt: '', missedHistory: [],
+      servicingPhotos: [], servicingAt: '',
+      proofPhoto: '', proofAt: '', doneNote: '', doneAt: ''
+    });
+  });
+
+  if (saveDB()) {
+    buildMenu();
+    toast(`${dates.length} schedule${dates.length > 1 ? 's' : ''} sent to Unit ${unitCode} for approval`);
+    render();
+  }
+}
+
+function approveScheduleDate(id) {
+  const s = db.schedules.find(x => x.id === id);
+  s.approvedByUnit = true;
+  s.status = 'Open for Service';
+  if (saveDB()) { buildMenu(); toast(`Date ${s.date} approved and Open for Service!`); render(); }
+}
+
+function markServiceMissed(id) {
+  if (!confirm('Mark this service as Missed for the scheduled date?')) return;
+  const s = db.schedules.find(x => x.id === id);
+  s.status = 'Missed';
+  s.missedAt = nowISO();
+  s.serviceRequested = false;
+  s.missedHistory = s.missedHistory || [];
+  s.missedHistory.push({ missedDate: s.date, markedAt: s.missedAt, unitCode: s.unitCode, vendorId: s.vendorId });
+  if (saveDB()) { buildMenu(); toast('Marked Missed. Click "Request Service" to notify Vendor & RM.'); render(); }
+}
+
+function requestMissedService(id) {
+  const s = db.schedules.find(x => x.id === id);
+  s.serviceRequested = true;
+  s.status = 'Missed - Service Requested';
+  if (saveDB()) { buildMenu(); toast('Service requested! Vendor & Assigned RM notified.'); render(); }
+}
+
+function vendorReschedule(id) {
+  const s = db.schedules.find(x => x.id === id);
+  const nd = prompt(`Enter new reschedule date (YYYY-MM-DD) for Unit ${s.unitCode}:`, todayISO());
+  if (!nd) return;
+  s.date = nd;
+  s.approvedByUnit = false;
+  s.serviceRequested = false;
+  s.requestedDate = '';
+  s.requestNote = '';
+  s.status = 'Pending Unit Approval';
+  if (saveDB()) { buildMenu(); toast(`Rescheduled to ${nd}. Sent to Unit for approval.`); render(); }
+}
+
+/* TECHNICIAN VISITED PHOTO MODAL (CAMERA-ONLY, MANDATORY EXCEPT ADMIN) */
+function openServicingPhotosModal(id) {
+  const s = db.schedules.find(x => x.id === id);
+  openModal(`
+    <h3>Technician Visited Photo (Camera Only)</h3>
+    <p style="font-size:12px;color:var(--muted);">Unit ${s.unitCode} • Assigned Date: ${s.date}</p>
+    <div class="form-group"><label>Capture Technician Visited Photo(s) ${isAdmin() ? '' : '*'}</label>${buildCameraOnlyPickerHtml('srvPhotos', false)}</div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn" onclick="submitServicingPhotos('${id}')">Save Technician Visited Photo</button>
+    </div>`);
+}
+function submitServicingPhotos(id) {
+  const photos = getCapturedCameraPhotos('srvPhotos');
+  if (!isAdmin() && photos.length === 0) return alert('Photo is mandatory. Please take at least one technician visited photo using Camera.');
+  const s = db.schedules.find(x => x.id === id);
+  s.servicingPhotos = [...(s.servicingPhotos || []), ...photos];
+  s.servicingAt = new Date().toLocaleString();
+  if (saveDB()) { closeModal(); toast(`${photos.length} technician visited photo(s) uploaded!`); render(); }
+}
+
+/* SERVICE RECORD MODAL (CAMERA-ONLY, MANDATORY EXCEPT ADMIN) */
+function openUploadProofModal(id) {
+  const s = db.schedules.find(x => x.id === id);
+  openModal(`
+    <h3>Upload Service Record (Camera Only)</h3>
+    <p style="font-size:12px;color:var(--muted);">Unit ${s.unitCode} • Assigned Date: ${s.date}</p>
+    <div class="form-group"><label>Capture Service Record Photo ${isAdmin() ? '' : '*'}</label>${buildCameraOnlyPickerHtml('anyProof', true)}</div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn" onclick="submitUploadProof('${id}')">Upload Service Record</button>
+    </div>`);
+}
+function submitUploadProof(id) {
+  const photos = getCapturedCameraPhotos('anyProof');
+  if (!isAdmin() && photos.length === 0) return alert('Photo is mandatory. Please capture the Service Record using Camera.');
+  const s = db.schedules.find(x => x.id === id);
+  if (photos[0]) { s.proofPhoto = photos[0]; s.proofAt = new Date().toLocaleString(); }
+  if (saveDB()) { closeModal(); toast('Service record uploaded!'); render(); }
+}
+
+/* MARK DONE MODAL (REQUIRES TECHNICIAN VISITED PHOTO + SERVICE RECORD FOR NON-ADMIN) */
+function openMarkDoneModal(id) {
+  const s = db.schedules.find(x => x.id === id);
+  const hasSrv = (s.servicingPhotos || []).length > 0;
+  const hasRec = !!s.proofPhoto;
+  openModal(`
+    <h3>Mark Service Done</h3>
+    <p style="font-size:12px;color:var(--muted);">Unit ${s.unitCode} • Scheduled: ${s.date}</p>
+    <div class="form-group"><label>Completion Note</label><textarea id="doneNote" placeholder="e.g., All areas covered."></textarea></div>
+    ${!hasSrv ? `<div class="form-group"><label>Technician Visited Photo(s) (Camera) ${isAdmin() ? '' : '*'}</label>${buildCameraOnlyPickerHtml('doneSrv', false)}</div>` : `<div class="note-box">Technician Visited Photo already uploaded (${s.servicingPhotos.length}).</div>`}
+    ${!hasRec ? `<div class="form-group"><label>Service Record Photo (Camera) ${isAdmin() ? '' : '*'}</label>${buildCameraOnlyPickerHtml('doneProof', true)}</div>` : `<div class="note-box">Service Record already uploaded.</div>`}
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px;">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn" onclick="submitMarkDone('${id}')">Confirm Done</button>
+    </div>`);
+}
+function submitMarkDone(id) {
+  const s = db.schedules.find(x => x.id === id);
+  const newSrv = getCapturedCameraPhotos('doneSrv');
+  const newRec = getCapturedCameraPhotos('doneProof');
+  const totalSrv = [...(s.servicingPhotos || []), ...newSrv];
+  const finalRec = newRec[0] || s.proofPhoto || '';
+
+  if (!isAdmin()) {
+    if (totalSrv.length === 0) return alert('Technician visited photo is mandatory. Please capture at least one technician visited photo.');
+    if (!finalRec) return alert('Service record photo is mandatory. Please capture the service record.');
+  }
+
+  s.servicingPhotos = totalSrv;
+  if (newSrv.length) s.servicingAt = new Date().toLocaleString();
+  if (newRec[0]) { s.proofPhoto = newRec[0]; s.proofAt = new Date().toLocaleString(); }
+  s.doneNote = document.getElementById('doneNote').value.trim();
+  s.doneAt = new Date().toLocaleString();
+  s.status = 'Completed';
+  if (saveDB()) { closeModal(); buildMenu(); toast('Service marked Done!'); render(); }
+}
+
+/* DOWNLOAD SERVICE REPORT (UNIT & ASSIGNED RM) */
+function downloadServiceReport(id) {
+  const s = db.schedules.find(x => x.id === id);
+  if (!s) return;
+  const u = getUnit(s.unitCode);
+  const srvImgs = (s.servicingPhotos || []).map((src, i) => `
+    <div style="margin:10px 0;">
+      <div style="font-size:12px;color:#475569;margin-bottom:4px;">Technician Visited Photo #${i + 1}</div>
+      <img src="${src}" style="max-width:100%;border-radius:8px;border:1px solid #cbd5e1;" />
+    </div>`).join('') || '<p>No technician visited photos attached.</p>';
+
+  const recImg = s.proofPhoto
+    ? `<img src="${s.proofPhoto}" style="max-width:100%;border-radius:8px;border:1px solid #cbd5e1;" />`
+    : '<p>No service record attached.</p>';
+
+  const html = `<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>Service Report - ${u.code} - ${s.date}</title>
+<style>body{font-family:system-ui,sans-serif;max-width:800px;margin:24px auto;padding:0 16px;color:#1e293b;}
+h1{color:#09323d;margin-bottom:4px;} .meta{background:#f8fafc;border:1px solid #e2e8f0;padding:12px;border-radius:8px;margin:14px 0;font-size:14px;line-height:1.6;}
+h2{color:#0f4c5c;border-bottom:2px solid #e2e8f0;padding-bottom:4px;margin-top:24px;}</style></head>
+<body>
+  <h1>${db.settings.appTitle} — Service Report</h1>
+  <div class="meta">
+    <b>Unit:</b> ${u.code} — ${u.name} (${u.region}, ${u.state})<br>
+    <b>Assigned RM:</b> ${getRmName(u.rmId)}<br>
+    <b>Vendor:</b> ${getVendorName(s.vendorId)}<br>
+    <b>Service Date:</b> ${s.date}<br>
+    <b>Status:</b> ${s.status}<br>
+    <b>Completion Note:</b> ${s.doneNote || '-'} ${s.doneAt ? `(${s.doneAt})` : ''}
+  </div>
+  <h2>Technician Visited Photos (${(s.servicingPhotos || []).length})</h2>
+  ${srvImgs}
+  <h2>Service Record</h2>
+  ${recImg}
+</body></html>`;
+
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `Service-Report-${u.code}-${s.date}.html`;
+  a.click();
+}
+
+function openRescheduleModal(id) {
+  const s = db.schedules.find(x => x.id === id);
+  openModal(`
+    <h3>Request Date Change (Unit ${s.unitCode})</h3>
+    <div class="form-group"><label>Preferred New Date</label><input id="reqDate" type="date" value="${todayISO()}" /></div>
+    <div class="form-group"><label>Reason / Note</label><textarea id="reqNote" placeholder="Why change date?"></textarea></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn" onclick="submitReschedule('${id}')">Send Request</button>
+    </div>`);
+}
+function submitReschedule(id) {
+  const s = db.schedules.find(x => x.id === id);
+  s.requestedDate = document.getElementById('reqDate').value;
+  s.requestNote = document.getElementById('reqNote').value.trim();
+  s.status = 'Reschedule Requested';
+  if (saveDB()) { closeModal(); toast('Reschedule request sent to vendor'); render(); }
+}
+function approveReschedule(id) {
+  const s = db.schedules.find(x => x.id === id);
+  s.date = s.requestedDate; s.requestedDate = ''; s.requestNote = '';
+  s.approvedByUnit = false; s.status = 'Pending Unit Approval';
+  if (saveDB()) { buildMenu(); toast(`Updated to ${s.date}. Sent to Unit for approval.`); render(); }
+}
+
+/* ISSUES (MANDATORY CAMERA PHOTO EXCEPT ADMIN) */
+function renderIssues() {
+  const units = getVisibleUnits();
+  const codes = new Set(units.map(u => u.code));
+  let list = db.issues.filter(i => codes.has(i.unitCode) && isVisibleToUserRecord(i.createdAt));
+  if (listFilter === 'open') list = list.filter(i => i.status === 'Open');
+  else if (listFilter === 'closed') list = list.filter(i => i.status === 'Closed');
+
+  let raiseForm = '';
+  if (['unit','rm','admin'].includes(currentUser.role)) {
+    raiseForm = `
+      <div class="card">
+        <h3>Raise Issue</h3>
+        <div class="form-group" style="max-width:320px;"><label>Select Unit</label>
+          <select id="issUnit">${units.map(u => `<option value="${u.code}">${u.code} - ${u.name}</option>`).join('')}</select>
+        </div>
+        <div id="issueRepeater"></div>
+        <div class="toolbar">
+          <button type="button" class="btn btn-outline btn-sm" onclick="addRepeaterRow('issueRepeater')">+ Add Another Point</button>
+          <button type="button" class="btn" id="issSubmitBtn" onclick="addIssue()">Submit Issue</button>
+        </div>
+      </div>`;
+  }
+
+  const panInfo = currentUser.role === 'panindia'
+    ? `<div class="unit-notice">Pan-India View: Only issues submitted 30+ days ago are visible here.</div>`
+    : '';
+
+  let rows = list.map(i => {
+    const u = getUnit(i.unitCode);
+    const items = (i.items || []).map((it, idx) => {
+      const photos = it.photos || (it.photo ? [it.photo] : []);
+      const closePhotos = it.closePhotos || (it.closePhoto ? [it.closePhoto] : []);
+      const photoHtml = photos.length
+        ? `<div class="photo-strip">${photos.map((p, pi) => `<img src="${p}" onclick="viewPhoto('${p}','${i.id} Point ${idx+1} Photo ${pi+1}')" />`).join('')}</div>`
+        : '';
+
+      let actionOrClosure = '';
+      if (it.status === 'Closed') {
+        const cpHtml = closePhotos.length
+          ? `<div class="photo-strip">${closePhotos.map((p, pi) => `<img src="${p}" onclick="viewPhoto('${p}','Closed ${i.id} Point ${idx+1} Photo ${pi+1}')" />`).join('')}</div>`
+          : '';
+        actionOrClosure = `<div class="point-close-box"><b>Closed by ${it.closedBy || 'User'} (${fmtDateTime(it.closedAt)})</b><br>${it.closeNote || ''}${cpHtml}</div>`;
+      } else if (['unit', 'vendor', 'admin'].includes(currentUser.role)) {
+        actionOrClosure = `<div style="margin-top:6px;"><button type="button" class="btn btn-accent btn-sm" onclick="openClosePointModal('${i.id}', ${idx})">Close</button></div>`;
+      } else {
+        actionOrClosure = `<div style="margin-top:6px;"><span class="badge b-amber">Open</span></div>`;
+      }
+
+      return `<div class="point-card">
+        <div class="point-head">
+          <div><b>#${idx+1}:</b> ${it.note}</div>
+          <span class="badge ${it.status==='Closed'?'b-green':'b-amber'}">${it.status || 'Open'}</span>
+        </div>
+        <div class="meta-tags">
+          <span class="badge b-blue">${it.area || 'Other'}</span>
+          <span class="badge b-amber">${it.pest || 'Other Pests'}</span>
+        </div>
+        ${photoHtml}
+        ${actionOrClosure}
+      </div>`;
+    }).join('');
+
+    const openPts = (i.items || []).filter(p => p.status !== 'Closed').length;
+    return `<tr>
+      <td><b>${i.id}</b><br><b>${i.unitCode}</b> - ${u.name}<br><small>${fmtDateTime(i.createdAt)} • ${i.raisedBy}</small></td>
+      <td>${getVendorName(i.vendorId)}</td>
+      <td style="min-width:260px;">${items}</td>
+      <td><span class="badge ${i.status==='Closed'?'b-green':'b-amber'}">${i.status}${openPts ? ` (${openPts} open)` : ''}</span></td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="4">No issues match this filter.</td></tr>`;
+
+  return `${panInfo}${raiseForm}
+    <div class="card">
+      <h2>Unit Issues</h2>
+      <div class="toolbar">
+        <button class="filter-pill ${listFilter==='all'?'active':''}" onclick="goTo('issues','all')">All</button>
+        <button class="filter-pill ${listFilter==='open'?'active':''}" onclick="goTo('issues','open')">Open</button>
+        <button class="filter-pill ${listFilter==='closed'?'active':''}" onclick="goTo('issues','closed')">Closed</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID / Unit</th><th>Assigned Vendor</th><th>Issue Points</th><th>Status</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+async function addIssue() {
+  const btn = document.getElementById('issSubmitBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Submitting...'; }
+  try {
+    const unitEl = document.getElementById('issUnit');
+    const unitCode = unitEl ? unitEl.value : '';
+    const rows = [...document.querySelectorAll('#issueRepeater .item-row')];
+    const items = [];
+    for (const r of rows) {
+      const photos = capturedPhotosMap[r.dataset.prefix] ? [...capturedPhotosMap[r.dataset.prefix]] : [];
+      const area = r.querySelector('.rep-area').value;
+      const pest = r.querySelector('.rep-pest').value;
+      const note = r.querySelector('.rep-note').value.trim();
+      if (!isAdmin() && photos.length === 0) {
+        alert('Photo is mandatory for every issue point. Please capture a photo using Camera.');
+        return;
+      }
+      if (photos.length || note) {
+        items.push({
+          id: 'PT-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+          area, pest, photos, note: note || '(Photo attached)',
+          status: 'Open', closePhotos: [], closeNote: '', closedBy: '', closedAt: ''
+        });
+      }
+    }
+    if (!unitCode || items.length === 0) return toast('Please capture a photo and add a note before submitting.');
+    rows.forEach(r => delete capturedPhotosMap[r.dataset.prefix]);
+    const u = getUnit(unitCode);
+    db.issues.unshift({
+      id: 'ISS-' + Date.now().toString().slice(-5),
+      unitCode, vendorId: u.vendorId || '', raisedBy: currentUser.name,
+      items, status: 'Open', createdAt: nowISO()
+    });
+    if (saveDB()) { buildMenu(); toast(`Issue submitted (${items.length} point${items.length > 1 ? 's' : ''})!`); render(); }
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Submit Issue'; }
+  }
+}
+
+function openClosePointModal(issueId, itemIdx) {
+  openModal(`
+    <h3>Close Issue Point #${itemIdx + 1} (${issueId})</h3>
+    <div class="form-group"><label>Camera Photo(s) ${isAdmin() ? '' : '*'}</label>${buildCameraOnlyPickerHtml('closeIssPt', false)}</div>
+    <div class="form-group"><label>Note</label><textarea id="closePtNote" placeholder="Enter closure note..."></textarea></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn" id="closePtBtn" onclick="submitClosePoint('${issueId}', ${itemIdx})">Submit</button>
+    </div>`);
+}
+async function submitClosePoint(issueId, itemIdx) {
+  const btn = document.getElementById('closePtBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+  try {
+    const closePhotos = capturedPhotosMap['closeIssPt'] ? [...capturedPhotosMap['closeIssPt']] : [];
+    const closeNote = document.getElementById('closePtNote').value.trim();
+    if (!isAdmin() && closePhotos.length === 0) return alert('Photo is mandatory to close an issue. Please capture a photo using Camera.');
+    if (!closeNote && closePhotos.length === 0) return alert('Please capture a photo or add a note to close.');
+    delete capturedPhotosMap['closeIssPt'];
+    const iss = db.issues.find(x => x.id === issueId);
+    if (!iss || !iss.items || !iss.items[itemIdx]) return;
+    const pt = iss.items[itemIdx];
+    pt.closePhotos = closePhotos; pt.closeNote = closeNote || '(Photo attached)';
+    pt.closedBy = currentUser.name; pt.closedAt = nowISO(); pt.status = 'Closed';
+    if (iss.items.every(p => p.status === 'Closed')) iss.status = 'Closed';
+    if (saveDB()) { closeModal(); buildMenu(); toast(`Point #${itemIdx + 1} closed!`); render(); }
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Submit'; }
+  }
+}
+
+/* AUDITS (MANDATORY CAMERA PHOTO EXCEPT ADMIN) */
+function renderAudits() {
+  const units = getVisibleUnits();
+  const codes = new Set(units.map(u => u.code));
+  let list = db.audits.filter(a => codes.has(a.unitCode) && isVisibleToUserRecord(a.createdAt));
+  if (listFilter === 'open') list = list.filter(a => a.status === 'Open');
+  else if (listFilter === 'escalated') list = list.filter(a => a.status === 'Open' && daysBetween(a.createdAt) >= 30);
+  else if (listFilter === 'closed') list = list.filter(a => a.status === 'Closed');
+
+  let vendorForm = '';
+  if (currentUser.role === 'vendor' || currentUser.role === 'admin') {
+    vendorForm = `
+      <div class="card">
+        <h3>Submit Unit Audit</h3>
+        <div class="form-group" style="max-width:320px;"><label>Select Unit</label>
+          <select id="audUnit">${units.map(u => `<option value="${u.code}">${u.code} - ${u.name}</option>`).join('')}</select>
+        </div>
+        <div id="auditRepeater"></div>
+        <div class="toolbar">
+          <button type="button" class="btn btn-outline btn-sm" onclick="addRepeaterRow('auditRepeater')">+ Add Another Point</button>
+          <button type="button" class="btn" id="audSubmitBtn" onclick="addAudit()">Submit Audit</button>
+        </div>
+      </div>`;
+  }
+
+  const panInfo = currentUser.role === 'panindia'
+    ? `<div class="unit-notice">Pan-India View: Only audits submitted 30+ days ago are visible here.</div>`
+    : '';
+
+  let rows = list.map(a => {
+    const u = getUnit(a.unitCode);
+    const age = daysBetween(a.createdAt);
+    const items = (a.items || []).map((it, idx) => {
+      const photos = it.photos || (it.photo ? [it.photo] : []);
+      const closePhotos = it.closePhotos || (it.closePhoto ? [it.closePhoto] : []);
+      const photoHtml = photos.length
+        ? `<div class="photo-strip">${photos.map((p, pi) => `<img src="${p}" onclick="viewPhoto('${p}','${a.id} Point ${idx+1} Photo ${pi+1}')" />`).join('')}</div>`
+        : '';
+
+      let actionOrClosure = '';
+      if (it.status === 'Closed') {
+        const cpHtml = closePhotos.length
+          ? `<div class="photo-strip">${closePhotos.map((p, pi) => `<img src="${p}" onclick="viewPhoto('${p}','Closed ${a.id} Point ${idx+1} Photo ${pi+1}')" />`).join('')}</div>`
+          : '';
+        actionOrClosure = `<div class="point-close-box"><b>Closed by ${it.closedBy || 'Unit'} (${fmtDateTime(it.closedAt)})</b><br>${it.closeNote || ''}${cpHtml}</div>`;
+      } else if (['unit', 'admin'].includes(currentUser.role)) {
+        actionOrClosure = `<div style="margin-top:6px;"><button type="button" class="btn btn-sm" onclick="openCloseAuditPointModal('${a.id}', ${idx})">Close</button></div>`;
+      } else {
+        actionOrClosure = `<div style="margin-top:6px;"><span class="badge b-amber">Open</span></div>`;
+      }
+
+      return `<div class="point-card">
+        <div class="point-head">
+          <div><b>#${idx+1}:</b> ${it.note}</div>
+          <span class="badge ${it.status==='Closed'?'b-green':'b-amber'}">${it.status || 'Open'}</span>
+        </div>
+        <div class="meta-tags">
+          <span class="badge b-blue">${it.area || 'Other'}</span>
+          <span class="badge b-amber">${it.pest || 'Other Pests'}</span>
+        </div>
+        ${photoHtml}
+        ${actionOrClosure}
+      </div>`;
+    }).join('');
+
+    const openPts = (a.items || []).filter(p => p.status !== 'Closed').length;
+    let badgeHtml = '';
+    if (a.status === 'Closed') badgeHtml = `<span class="badge b-green">Closed</span>`;
+    else if (age >= 30) badgeHtml = `<span class="badge b-red">ESCALATED (${age}d • ${openPts} open)</span>`;
+    else if (age >= 16) badgeHtml = `<span class="badge b-amber">Due Soon (${age}/30d • ${openPts} open)</span>`;
+    else badgeHtml = `<span class="badge b-blue">Open (${age}/30d • ${openPts} open)</span>`;
+
+    return `<tr>
+      <td><b>${a.id}</b><br><b>${a.unitCode}</b> - ${u.name}<br><small>${fmtDateTime(a.createdAt)} • ${getVendorName(a.vendorId)}</small></td>
+      <td style="min-width:260px;">${items}</td>
+      <td>${badgeHtml}</td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="3">No audit points match this filter.</td></tr>`;
+
+  return `${panInfo}${vendorForm}
+    <div class="card">
+      <h2>Vendor Unit Audits (Escalates at 30+ Days)</h2>
+      <div class="toolbar">
+        <button class="filter-pill ${listFilter==='all'?'active':''}" onclick="goTo('audits','all')">All</button>
+        <button class="filter-pill ${listFilter==='open'?'active':''}" onclick="goTo('audits','open')">Open</button>
+        <button class="filter-pill ${listFilter==='escalated'?'active':''}" onclick="goTo('audits','escalated')">Escalated (30d+)</button>
+        <button class="filter-pill ${listFilter==='closed'?'active':''}" onclick="goTo('audits','closed')">Closed</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID / Unit</th><th>Audit Points</th><th>30-Day Status</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+async function addAudit() {
+  const btn = document.getElementById('audSubmitBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Submitting...'; }
+  try {
+    const unitEl = document.getElementById('audUnit');
+    const unitCode = unitEl ? unitEl.value : '';
+    const rows = [...document.querySelectorAll('#auditRepeater .item-row')];
+    const items = [];
+    for (const r of rows) {
+      const photos = capturedPhotosMap[r.dataset.prefix] ? [...capturedPhotosMap[r.dataset.prefix]] : [];
+      const area = r.querySelector('.rep-area').value;
+      const pest = r.querySelector('.rep-pest').value;
+      const note = r.querySelector('.rep-note').value.trim();
+      if (!isAdmin() && photos.length === 0) {
+        alert('Photo is mandatory for every audit point. Please capture a photo using Camera.');
+        return;
+      }
+      if (photos.length || note) {
+        items.push({
+          id: 'APT-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+          area, pest, photos, note: note || '(Photo attached)',
+          status: 'Open', closePhotos: [], closeNote: '', closedBy: '', closedAt: ''
+        });
+      }
+    }
+    if (!unitCode || items.length === 0) return toast('Please capture a photo and add a note before submitting.');
+    rows.forEach(r => delete capturedPhotosMap[r.dataset.prefix]);
+    const u = getUnit(unitCode);
+    db.audits.unshift({
+      id: 'AUD-' + Date.now().toString().slice(-5),
+      unitCode, vendorId: u.vendorId || currentUser.id,
+      items, createdAt: nowISO(), status: 'Open'
+    });
+    if (saveDB()) { buildMenu(); toast(`Audit submitted (${items.length} point${items.length > 1 ? 's' : ''})!`); render(); }
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Submit Audit'; }
+  }
+}
+
+function openCloseAuditPointModal(auditId, itemIdx) {
+  openModal(`
+    <h3>Close Audit Point #${itemIdx + 1} (${auditId})</h3>
+    <div class="form-group"><label>Camera Photo(s) ${isAdmin() ? '' : '*'}</label>${buildCameraOnlyPickerHtml('closeAudPt', false)}</div>
+    <div class="form-group"><label>Note</label><textarea id="closeAudPtNote" placeholder="Enter closure note..."></textarea></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn" id="closeAudPtBtn" onclick="submitCloseAuditPoint('${auditId}', ${itemIdx})">Submit</button>
+    </div>`);
+}
+async function submitCloseAuditPoint(auditId, itemIdx) {
+  const btn = document.getElementById('closeAudPtBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+  try {
+    const closePhotos = capturedPhotosMap['closeAudPt'] ? [...capturedPhotosMap['closeAudPt']] : [];
+    const closeNote = document.getElementById('closeAudPtNote').value.trim();
+    if (!isAdmin() && closePhotos.length === 0) return alert('Photo is mandatory to close an audit point. Please capture a photo using Camera.');
+    if (!closeNote && closePhotos.length === 0) return alert('Please capture a photo or add a note to close.');
+    delete capturedPhotosMap['closeAudPt'];
+    const aud = db.audits.find(x => x.id === auditId);
+    if (!aud || !aud.items || !aud.items[itemIdx]) return;
+    const pt = aud.items[itemIdx];
+    pt.closePhotos = closePhotos; pt.closeNote = closeNote || '(Photo attached)';
+    pt.closedBy = currentUser.name; pt.closedAt = nowISO(); pt.status = 'Closed';
+    if (aud.items.every(p => p.status === 'Closed')) aud.status = 'Closed';
+    if (saveDB()) { closeModal(); buildMenu(); toast(`Audit point #${itemIdx + 1} closed!`); render(); }
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Submit'; }
+  }
+}
+
+/* REPORTS & ANALYTICS */
+function getDateRangeBounds() {
+  if (reportMode === 'month') {
+    const [y, m] = reportMonth.split('-').map(Number);
+    const lastDay = new Date(y, m, 0).getDate();
+    return { start: `${reportMonth}-01`, end: `${reportMonth}-${String(lastDay).padStart(2, '0')}`, label: reportMonth };
+  }
+  if (reportMode === 'range') {
+    const [ey, em] = reportEndMonth.split('-').map(Number);
+    const lastDay = new Date(ey, em, 0).getDate();
+    return { start: `${reportStartMonth}-01`, end: `${reportEndMonth}-${String(lastDay).padStart(2, '0')}`, label: `${reportStartMonth}_to_${reportEndMonth}` };
+  }
+  if (reportMode === 'quarter') {
+    const y = Number(reportQuarterYear);
+    const qMap = { Q1: ['01', '03', 31], Q2: ['04', '06', 30], Q3: ['07', '09', 30], Q4: ['10', '12', 31] };
+    const [sm, em, ld] = qMap[reportQuarter] || qMap.Q1;
+    return { start: `${y}-${sm}-01`, end: `${y}-${em}-${ld}`, label: `${reportQuarter}_${y}` };
+  }
+  return { start: `${reportYear}-01-01`, end: `${reportYear}-12-31`, label: `Year_${reportYear}` };
+}
+
+function inReportRange(dateIso, bounds) {
+  const d = (dateIso || '').slice(0, 10);
+  if (!d) return false;
+  return d >= bounds.start && d <= bounds.end;
+}
+
+function getTopEntry(countsObj) {
+  let best = '-'; let max = 0;
+  for (const [k, v] of Object.entries(countsObj)) {
+    if (v > max) { max = v; best = `${k} (${v})`; }
+  }
+  return best;
+}
+
+function getReportData(regionFilter) {
+  const bounds = getDateRangeBounds();
+  const visibleUnits = getVisibleUnits().filter(u => regionFilter === 'ALL' || u.region === regionFilter);
+  const codes = new Set(visibleUnits.map(u => u.code));
+  const issues = db.issues.filter(i => codes.has(i.unitCode) && isVisibleToUserRecord(i.createdAt) && inReportRange(i.createdAt, bounds));
+  const audits = db.audits.filter(a => codes.has(a.unitCode) && isVisibleToUserRecord(a.createdAt) && inReportRange(a.createdAt, bounds));
+  const schedules = db.schedules.filter(s => codes.has(s.unitCode) && inReportRange(s.date, bounds));
+
+  const issueAreaCount = {}; const auditAreaCount = {}; const unitIssueCount = {};
+  const issueRows = []; const auditRows = []; const missedRows = [];
+
+  schedules.forEach(s => {
+    const u = getUnit(s.unitCode);
+    const vName = getVendorName(s.vendorId);
+    const history = (s.missedHistory && s.missedHistory.length)
+      ? s.missedHistory
+      : (s.status.startsWith('Missed') ? [{ missedDate: s.date, markedAt: s.missedAt || s.date, unitCode: s.unitCode, vendorId: s.vendorId }] : []);
+    history.forEach(h => {
+      if (inReportRange(h.missedDate || s.date, bounds)) {
+        missedRows.push({
+          type: 'Missed Service', id: s.id, region: u.region, unit: `${u.code} - ${u.name}`, vendor: vName,
+          missedDate: h.missedDate || s.date, markedAt: h.markedAt || '-', status: s.status
+        });
+      }
+    });
+  });
+
+  issues.forEach(i => {
+    const u = getUnit(i.unitCode);
+    (i.items || []).forEach((pt, idx) => {
+      const area = pt.area || 'Other';
+      const pest = pt.pest || 'Other Pests';
+      issueAreaCount[area] = (issueAreaCount[area] || 0) + 1;
+      unitIssueCount[u.code + ' - ' + u.name] = (unitIssueCount[u.code + ' - ' + u.name] || 0) + 1;
+      issueRows.push({
+        type: 'Issue', id: i.id, point: `#${idx+1}`, unit: `${u.code} - ${u.name}`, region: u.region,
+        vendor: getVendorName(i.vendorId), area, pest, note: pt.note, raisedBy: i.raisedBy, raisedAt: i.createdAt,
+        status: pt.status || 'Open', closedBy: pt.closedBy || '-', closedAt: pt.closedAt || '',
+        gap: calcGapText(i.createdAt, pt.closedAt),
+        escalated: (pt.status !== 'Closed' && daysBetween(i.createdAt) >= 30) ? 'YES' : 'NO'
+      });
+    });
+  });
+
+  audits.forEach(a => {
+    const u = getUnit(a.unitCode);
+    (a.items || []).forEach((pt, idx) => {
+      const area = pt.area || 'Other';
+      const pest = pt.pest || 'Other Pests';
+      auditAreaCount[area] = (auditAreaCount[area] || 0) + 1;
+      auditRows.push({
+        type: 'Audit', id: a.id, point: `#${idx+1}`, unit: `${u.code} - ${u.name}`, region: u.region,
+        vendor: getVendorName(a.vendorId), area, pest, note: pt.note, raisedBy: getVendorName(a.vendorId), raisedAt: a.createdAt,
+        status: pt.status || 'Open', closedBy: pt.closedBy || '-', closedAt: pt.closedAt || '',
+        gap: calcGapText(a.createdAt, pt.closedAt),
+        escalated: (pt.status !== 'Closed' && daysBetween(a.createdAt) >= 30) ? 'YES' : 'NO'
+      });
+    });
+  });
+
+  return {
+    bounds, issueRows, auditRows, missedRows,
+    topIssueArea: getTopEntry(issueAreaCount),
+    topAuditArea: getTopEntry(auditAreaCount),
+    topIssueUnit: getTopEntry(unitIssueCount)
+  };
+}
+
+function renderReports() {
+  const data = getReportData(reportRegionFilter);
+  const canPickAll = (currentUser.role === 'admin' || currentUser.role === 'panindia' || currentUser.role === 'vendor');
+  const regSelect = canPickAll
+    ? `<select id="repRegion" style="max-width:180px;" onchange="reportRegionFilter=this.value; render();">${getRegionOptions(true, reportRegionFilter)}</select>`
+    : `<span class="badge b-blue">Region: ${currentUser.region}</span>`;
+
+  const years = [];
+  for (let y = currentYear() - 3; y <= currentYear() + 1; y++) years.push(String(y));
+  const yearOpts = (sel) => years.map(y => `<option value="${y}" ${y === sel ? 'selected' : ''}>${y}</option>`).join('');
+
+  let dateControls = '';
+  if (reportMode === 'month') {
+    dateControls = `<input type="month" value="${reportMonth}" style="max-width:180px;" onchange="reportMonth=this.value; render();" />`;
+  } else if (reportMode === 'range') {
+    dateControls = `
+      <input type="month" value="${reportStartMonth}" style="max-width:165px;" onchange="reportStartMonth=this.value; render();" />
+      <span style="font-size:12px;color:var(--muted);">to</span>
+      <input type="month" value="${reportEndMonth}" style="max-width:165px;" onchange="reportEndMonth=this.value; render();" />`;
+  } else if (reportMode === 'quarter') {
+    dateControls = `
+      <select style="max-width:140px;" onchange="reportQuarter=this.value; render();">
+        <option value="Q1" ${reportQuarter==='Q1'?'selected':''}>Q1 (Jan-Mar)</option>
+        <option value="Q2" ${reportQuarter==='Q2'?'selected':''}>Q2 (Apr-Jun)</option>
+        <option value="Q3" ${reportQuarter==='Q3'?'selected':''}>Q3 (Jul-Sep)</option>
+        <option value="Q4" ${reportQuarter==='Q4'?'selected':''}>Q4 (Oct-Dec)</option>
+      </select>
+      <select style="max-width:110px;" onchange="reportQuarterYear=this.value; render();">${yearOpts(reportQuarterYear)}</select>`;
+  } else {
+    dateControls = `<select style="max-width:120px;" onchange="reportYear=this.value; render();">${yearOpts(reportYear)}</select>`;
+  }
+
+  const makeRows = (rows) => rows.map(r => `<tr>
+    <td><b>${r.id}</b> ${r.point}<br><small>${r.region}</small></td>
+    <td>${r.unit}</td>
+    <td><span class="badge b-blue">${r.area}</span><br><span class="badge b-amber">${r.pest}</span></td>
+    <td>${r.note}<br><small>By: ${r.raisedBy} • ${fmtDateTime(r.raisedAt)}</small></td>
+    <td><span class="badge ${r.status==='Closed'?'b-green':r.escalated==='YES'?'b-red':'b-amber'}">${r.status}${r.escalated==='YES'?' (Escalated)':''}</span></td>
+    <td>${r.status==='Closed' ? `${r.closedBy}<br><small>${fmtDateTime(r.closedAt)}</small>` : '-'}</td>
+    <td><b>${r.gap}</b></td>
+  </tr>`).join('') || `<tr><td colspan="7">No records in selected date range (${data.bounds.start} to ${data.bounds.end}).</td></tr>`;
+
+  const missedTableRows = data.missedRows.map(m => `<tr>
+    <td><b>${m.id}</b><br><small>${m.region}</small></td>
+    <td>${m.unit}</td>
+    <td>${m.vendor}</td>
+    <td>${m.missedDate}</td>
+    <td>${fmtDateTime(m.markedAt)}</td>
+    <td><span class="badge b-red">${m.status}</span></td>
+  </tr>`).join('') || `<tr><td colspan="6">No missed services in this date range.</td></tr>`;
+
+  return `
+    <div class="card">
+      <div class="toolbar" style="justify-content:space-between;">
+        <div>
+          <h2 style="margin:0;">Region-Wise Compliance & Missed Service Report</h2>
+          <small style="color:var(--muted);">Range: <b>${data.bounds.start}</b> to <b>${data.bounds.end}</b></small>
+        </div>
+        <button type="button" class="btn btn-accent" onclick="downloadReportCSV()">Download CSV Report</button>
+      </div>
+      <div class="toolbar" style="margin-top:8px;">
+        ${regSelect}
+        <select style="max-width:180px;" onchange="reportMode=this.value; render();">
+          <option value="month" ${reportMode==='month'?'selected':''}>Month</option>
+          <option value="range" ${reportMode==='range'?'selected':''}>Month to Month</option>
+          <option value="quarter" ${reportMode==='quarter'?'selected':''}>Quarterly with Year</option>
+          <option value="year" ${reportMode==='year'?'selected':''}>Year</option>
+        </select>
+        ${dateControls}
+      </div>
+      <div class="grid-4" style="margin-top:12px;">
+        <div class="kpi"><div class="num" style="font-size:16px;">${data.topIssueArea}</div><div class="lbl">Most Selected Area (Issue)</div></div>
+        <div class="kpi"><div class="num" style="font-size:16px;">${data.topAuditArea}</div><div class="lbl">Most Selected Area (Audit)</div></div>
+        <div class="kpi"><div class="num" style="font-size:15px;">${data.topIssueUnit}</div><div class="lbl">Unit with Most Issues</div></div>
+        <div class="kpi"><div class="num" style="color:${data.missedRows.length?'var(--red)':'var(--primary-dark)'}">${data.missedRows.length}</div><div class="lbl">Missed Services (Selected Range)</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Missed Services Log (Unit-Wise & Vendor-Wise)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID / Region</th><th>Unit</th><th>Vendor</th><th>Missed Date</th><th>Marked At</th><th>Current Status</th></tr></thead>
+          <tbody>${missedTableRows}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Issues Log & Closure Time Gap</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID / Region</th><th>Unit</th><th>Area / Pest</th><th>Issue & Raised Date/Time</th><th>Status</th><th>Closed By & Date/Time</th><th>Closure Gap</th></tr></thead>
+          <tbody>${makeRows(data.issueRows)}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Vendor Audits Log & Closure Time Gap</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID / Region</th><th>Unit</th><th>Area / Pest</th><th>Audit & Raised Date/Time</th><th>Status</th><th>Closed By & Date/Time</th><th>Closure Gap</th></tr></thead>
+          <tbody>${makeRows(data.auditRows)}</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function downloadReportCSV() {
+  const data = getReportData(reportRegionFilter);
+  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const headers = ['Type', 'ID', 'Point', 'Region', 'Unit', 'Vendor', 'Area', 'Pest', 'Note / Details', 'Raised By', 'Date/Time', 'Status', 'Escalated (30d+)', 'Closed By', 'Closed Date/Time', 'Closure Time Gap'];
+  const lines = [headers.map(esc).join(',')];
+
+  data.missedRows.forEach(m => {
+    lines.push(['Missed Service', m.id, '-', m.region, m.unit, m.vendor, '-', '-', `Missed on ${m.missedDate}`, 'Unit', fmtDateTime(m.markedAt), m.status, '-', '-', '-', '-'].map(esc).join(','));
+  });
+  [...data.issueRows, ...data.auditRows].forEach(r => {
+    lines.push([r.type, r.id, r.point, r.region, r.unit, r.vendor, r.area, r.pest, r.note, r.raisedBy, fmtDateTime(r.raisedAt), r.status, r.escalated, r.closedBy, r.closedAt ? fmtDateTime(r.closedAt) : '-', r.gap].map(esc).join(','));
+  });
+
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `pestguard377-report-${reportRegionFilter}-${data.bounds.label}.csv`;
+  a.click();
+}
+
+/* ADMIN: USERS & PASSWORDS (UNIT ID MUST SELECT ASSIGNED RM FOR REGION) */
+function toggleRoleFields() {
+  const roleEl = document.getElementById('nuRole');
+  if (!roleEl) return;
+  const role = roleEl.value;
+  document.getElementById('roleUnitBox')?.classList.toggle('hidden', role !== 'unit');
+  document.getElementById('roleRmBox')?.classList.toggle('hidden', role !== 'rm');
+  document.getElementById('roleVendorBox')?.classList.toggle('hidden', role !== 'vendor');
+  document.getElementById('rolePanBox')?.classList.toggle('hidden', !(role === 'panindia' || role === 'admin'));
+  if (role === 'unit') syncUnitRmDropdown();
+  if (role === 'vendor') updateVendorUnitsByRegions();
+}
+
+function syncUnitRmDropdown() {
+  const regEl = document.getElementById('nuUnitRegion');
+  const rmEl = document.getElementById('nuUnitRm');
+  if (!regEl || !rmEl) return;
+  const reg = regEl.value;
+  const rms = db.users.filter(u => u.role === 'rm' && u.region === reg);
+  rmEl.innerHTML = rms.length
+    ? rms.map(r => `<option value="${r.id}">${r.id} — ${r.name} (${r.region})</option>`).join('')
+    : `<option value="">No RM created for ${reg} yet</option>`;
+}
+
+function updateVendorUnitsByRegions() {
+  const unitListEl = document.getElementById('vendorUnitsCheckList');
+  if (!unitListEl) return;
+  const selectedRegions = [...document.querySelectorAll('.v-reg-cb:checked')].map(cb => cb.value);
+  if (selectedRegions.length === 0) {
+    unitListEl.innerHTML = `<div style="font-size:12px;color:var(--muted);">Select one or more regions above to see available units.</div>`;
+    return;
+  }
+  const matchingUnits = db.units.filter(u => selectedRegions.includes(u.region));
+  if (matchingUnits.length === 0) {
+    unitListEl.innerHTML = `<div style="font-size:12px;color:var(--muted);">No units found in the selected region(s).</div>`;
+    return;
+  }
+  unitListEl.innerHTML = matchingUnits.map(u => `
+    <label class="check-item">
+      <input type="checkbox" class="v-unit-cb" value="${u.code}" checked />
+      <span><b>${u.code}</b> — ${u.name} <small style="color:var(--muted);">(${u.region})</small></span>
+    </label>
+  `).join('');
+}
+function selectAllVendorUnits(checked) {
+  document.querySelectorAll('.v-unit-cb').forEach(cb => { cb.checked = checked; });
+}
+
+function renderAdminUsers() {
+  const rows = db.users.map(u => {
+    const scope = u.role === 'vendor'
+      ? `Regions: ${(u.regions && u.regions.length ? u.regions.join(', ') : u.region) || '-'}<br>Units: ${(u.unitCodes && u.unitCodes.length ? u.unitCodes.join(', ') : 'None')}`
+      : u.role === 'unit'
+        ? `Unit: ${u.unitCode || '-'} (${u.region || '-'})<br>RM: ${getRmName(u.rmId)}`
+        : `${u.region || 'ALL'}`;
+    return `<tr>
+      <td><b>${u.id}</b></td><td>${u.password}</td><td>${u.name}</td>
+      <td><span class="badge b-blue">${u.role.toUpperCase()}</span></td>
+      <td>${scope}</td>
+      <td>
+        <button class="btn btn-outline btn-sm" onclick="editUserPass('${u.id}')">Change Pass</button>
+        ${u.id !== 'admin' ? `<button class="btn btn-danger btn-sm" onclick="deleteUser('${u.id}')">Delete</button>` : ''}
+      </td>
+    </tr>`;
+  }).join('');
+
+  return `
+    <div class="card">
+      <h3>Create New Login ID & Password</h3>
+      <div class="row">
+        <div class="form-group"><label>Login ID</label><input id="nuId" placeholder="e.g., 1005 or vendorC" /></div>
+        <div class="form-group"><label>Password</label><input id="nuPass" placeholder="Set password" /></div>
+        <div class="form-group"><label>Full Name</label><input id="nuName" placeholder="e.g., Unit 1005 Manager" /></div>
+        <div class="form-group"><label>Role</label>
+          <select id="nuRole" onchange="toggleRoleFields()">
+            <option value="unit">Unit (Basic ID)</option>
+            <option value="vendor">Pest Control Vendor</option>
+            <option value="rm">Regional Manager (RM)</option>
+            <option value="panindia">Pan-India Manager</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="roleUnitBox" class="row">
+        <div class="form-group"><label>Select Unit</label>
+          <select id="nuUnitCode">${db.units.map(u => `<option value="${u.code}">${u.code} — ${u.name} (${u.region})</option>`).join('')}</select>
+        </div>
+        <div class="form-group"><label>Region</label>
+          <select id="nuUnitRegion" onchange="syncUnitRmDropdown()">${getRegionOptions(false, 'East')}</select>
+        </div>
+        <div class="form-group"><label>Assign RM (Mandatory for Unit)</label>
+          <select id="nuUnitRm"></select>
+        </div>
+      </div>
+
+      <div id="roleRmBox" class="row hidden">
+        <div class="form-group" style="max-width:300px;"><label>Assigned Region</label>
+          <select id="nuRmRegion">${getRegionOptions(false, 'North')}</select>
+        </div>
+      </div>
+
+      <div id="roleVendorBox" class="hidden">
+        <div class="multi-box">
+          <div class="multi-box-title"><span>Select Region(s) for Vendor</span></div>
+          <div class="check-grid">
+            ${REGIONS.map(r => `<label class="check-item"><input type="checkbox" class="v-reg-cb" value="${r}" onchange="updateVendorUnitsByRegions()" /><span>${r}</span></label>`).join('')}
+          </div>
+        </div>
+        <div class="multi-box">
+          <div class="multi-box-title">
+            <span>Select Unit(s) under selected Region(s)</span>
+            <span>
+              <button type="button" class="btn btn-outline btn-sm" onclick="selectAllVendorUnits(true)">Select All</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="selectAllVendorUnits(false)">Clear</button>
+            </span>
+          </div>
+          <div id="vendorUnitsCheckList" class="check-grid">
+            <div style="font-size:12px;color:var(--muted);">Select one or more regions above to see available units.</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="rolePanBox" class="hidden">
+        <div class="note-box" style="margin-bottom:12px;">All Pan-India IDs share the same access across all RMs and Regions (only audits & issues 30+ days old are visible).</div>
+      </div>
+
+      <button type="button" class="btn" onclick="createUser()">Create Login ID</button>
+    </div>
+
+    <div class="card">
+      <h2>All Login Accounts (${db.users.length})</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Password</th><th>Name</th><th>Role</th><th>Assigned Scope</th><th>Actions</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function createUser() {
+  const id = document.getElementById('nuId').value.trim();
+  const password = document.getElementById('nuPass').value.trim();
+  const name = document.getElementById('nuName').value.trim();
+  const role = document.getElementById('nuRole').value;
+  if (!id || !password || !name) return toast('ID, password, and name required');
+  if (db.users.some(u => u.id === id)) return toast('User ID already exists');
+
+  const newUser = { id, password, name, role, region: 'ALL', regions: [], unitCode: '', unitCodes: [], rmId: '', vendorId: '' };
+  if (role === 'unit') {
+    const unitCode = document.getElementById('nuUnitCode').value;
+    const reg = document.getElementById('nuUnitRegion').value;
+    const rmId = document.getElementById('nuUnitRm').value;
+    if (!rmId) return alert(`Please create/select an RM for the ${reg} region before creating a Unit ID.`);
+    newUser.unitCode = unitCode;
+    newUser.region = reg;
+    newUser.rmId = rmId;
+    const unitObj = db.units.find(u => u.code === unitCode);
+    if (unitObj) { unitObj.rmId = rmId; unitObj.region = reg; }
+  } else if (role === 'rm') {
+    newUser.region = document.getElementById('nuRmRegion').value;
+    newUser.regions = [newUser.region];
+  } else if (role === 'vendor') {
+    const selRegions = [...document.querySelectorAll('.v-reg-cb:checked')].map(cb => cb.value);
+    const selUnits = [...document.querySelectorAll('.v-unit-cb:checked')].map(cb => cb.value);
+    if (selRegions.length === 0) return toast('Select at least one region for the vendor');
+    newUser.vendorId = id;
+    newUser.regions = selRegions;
+    newUser.region = selRegions.join(', ');
+    newUser.unitCodes = selUnits;
+    db.units.forEach(u => { if (selUnits.includes(u.code)) u.vendorId = id; });
+  }
+  db.users.push(newUser);
+  if (saveDB()) { toast(`Account created: ${id} (${role.toUpperCase()})`); render(); }
+}
+function editUserPass(id) {
+  const u = db.users.find(x => x.id === id);
+  const np = prompt(`New password for ${id}:`, u.password);
+  if (!np) return;
+  u.password = np;
+  if (saveDB()) { toast('Password updated'); render(); }
+}
+function deleteUser(id) {
+  if (!confirm(`Delete login ID "${id}"?`)) return;
+  db.users = db.users.filter(u => u.id !== id);
+  if (saveDB()) { toast('User deleted'); render(); }
+}
+
+/* ADMIN: UNITS */
+function renderAdminUnits() {
+  const rmUsers = db.users.filter(u => u.role === 'rm');
+  const vendorUsers = db.users.filter(u => u.role === 'vendor');
+  const rmOptions = rmUsers.length ? rmUsers.map(u => `<option value="${u.id}">${u.id} — ${u.name} (${u.region})</option>`).join('') : `<option value="">No RM accounts</option>`;
+  const vendorOptions = vendorUsers.length ? vendorUsers.map(u => `<option value="${u.id}">${u.id} — ${u.name}</option>`).join('') : `<option value="">No Vendor accounts</option>`;
+
+  const rows = db.units.map(u => `<tr>
+    <td><b>${u.code}</b></td><td>${u.name}</td><td>${u.region}</td><td>${u.state}</td><td>${getRmName(u.rmId)}</td><td>${getVendorName(u.vendorId)}</td>
+    <td><button class="btn btn-danger btn-sm" onclick="deleteUnit('${u.code}')">Delete</button></td>
+  </tr>`).join('');
+
+  return `
+    <div class="card">
+      <h3>Add / Map Unit</h3>
+      <div class="row">
+        <div class="form-group"><label>Unit Code</label><input id="unCode" placeholder="e.g., 1005" maxlength="4" /></div>
+        <div class="form-group"><label>Unit Name</label><input id="unName" placeholder="e.g., Delhi Saket" /></div>
+        <div class="form-group"><label>Region</label><select id="unRegion" onchange="syncUnitStateDropdown()">${getRegionOptions(false, 'North')}</select></div>
+        <div class="form-group"><label>State</label><select id="unState">${getStateOptions('North')}</select></div>
+        <div class="form-group"><label>Assigned RM</label><select id="unRm">${rmOptions}</select></div>
+        <div class="form-group"><label>Assigned Vendor</label><select id="unVendor">${vendorOptions}</select></div>
+      </div>
+      <button class="btn" onclick="addUnit()">Save Unit Mapping</button>
+    </div>
+    <div class="card">
+      <h2>Master Unit Directory (${db.units.length})</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Code</th><th>Name</th><th>Region</th><th>State</th><th>Assigned RM</th><th>Vendor</th><th>Action</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+function addUnit() {
+  const code = document.getElementById('unCode').value.trim();
+  const name = document.getElementById('unName').value.trim();
+  if (!code || !name) return toast('Code and Name required');
+  db.units = db.units.filter(u => u.code !== code);
+  db.units.push({
+    code, name,
+    region: document.getElementById('unRegion').value,
+    state: document.getElementById('unState').value,
+    rmId: document.getElementById('unRm').value,
+    vendorId: document.getElementById('unVendor').value
+  });
+  if (saveDB()) { toast('Unit saved: ' + code); render(); }
+}
+function deleteUnit(code) {
+  db.units = db.units.filter(u => u.code !== code);
+  if (saveDB()) { toast('Unit removed'); render(); }
+}
+
+/* ADMIN: APP CONTROL & BACKUP */
+function renderAdminSettings() {
+  const s = db.settings;
+  return `
+    <div class="card">
+      <h2>App Branding</h2>
+      <div class="row">
+        <div class="form-group"><label>App Title</label><input id="stTitle" value="${s.appTitle}" /></div>
+        <div class="form-group"><label>Subtitle</label><input id="stSub" value="${s.appSubtitle}" /></div>
+      </div>
+      <button class="btn" onclick="saveSettings()">Save Branding</button>
+    </div>
+    <div class="card">
+      <h2>Module Access Control</h2>
+      <div class="toggle-row"><span>Enable Schedules & Servicing</span><input type="checkbox" ${s.modules.schedules?'checked':''} onchange="toggleMod('schedules', this.checked)" /></div>
+      <div class="toggle-row"><span>Enable Unit Issues</span><input type="checkbox" ${s.modules.issues?'checked':''} onchange="toggleMod('issues', this.checked)" /></div>
+      <div class="toggle-row"><span>Enable Audits & 30-Day Escalation</span><input type="checkbox" ${s.modules.audits?'checked':''} onchange="toggleMod('audits', this.checked)" /></div>
+    </div>
+    <div class="card">
+      <h2>Offline Data Backup & Restore (JSON)</h2>
+      <div class="toolbar">
+        <button class="btn" onclick="exportBackup()">Download JSON Backup</button>
+        <input type="file" id="importFile" accept=".json" style="max-width:260px;" onchange="importBackup(this)" />
+        <button class="btn btn-danger" onclick="resetAll()">Reset Demo Data</button>
+      </div>
+    </div>`;
+}
+function saveSettings() {
+  db.settings.appTitle = document.getElementById('stTitle').value.trim() || 'PestGuard 377';
+  db.settings.appSubtitle = document.getElementById('stSub').value.trim();
+  if (saveDB()) { applyBranding(); toast('Branding updated'); }
+}
+function toggleMod(key, val) {
+  db.settings.modules[key] = val;
+  if (saveDB()) { buildMenu(); toast('Module access updated'); }
+}
+function exportBackup() {
+  const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `pestguard377-backup-${todayISO()}.json`;
+  a.click();
+}
+function importBackup(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = (e) => {
+    try {
+      db = JSON.parse(e.target.result);
+      saveDB(); buildMenu(); toast('Backup restored!'); render();
+    } catch { alert('Invalid JSON file.'); }
+  };
+  r.readAsText(file);
+}
+function resetAll() {
+  if (!confirm('Reset everything back to default demo data?')) return;
+  db = JSON.parse(JSON.stringify(DEFAULT_DB));
+  saveDB(); buildMenu(); toast('Demo data restored'); render();
+}
+</script>
+</body>
+</html>
