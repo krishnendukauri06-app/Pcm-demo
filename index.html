@@ -740,7 +740,7 @@
         });
       }
 
-      if (currentUser.role === ROLES.UNIT) navItems.push(serviceFeedback.menuItem());
+      if (currentUser.role === ROLES.UNIT || serviceFeedback.isReader()) navItems.push(serviceFeedback.menuItem());
 
       document.getElementById('sidebarNav').innerHTML = navItems.map(item => {
         const isActive = activeTab === item.id;
@@ -1514,6 +1514,7 @@
 
         s.status = 'Done';
         s.completionDate = formatDate(new Date());
+        s.completedBy = currentUser.name;
         s.techPhoto = techDataUrl;
         s.recordPhoto = recordDataUrl;
         s.chemicalPhoto = chemicalDataUrl;
@@ -1732,7 +1733,9 @@
           resolution: '',
           photo: issuePhotoDataUrl,
           closurePhoto: null,
-          submittedBy: currentUser.name
+          submittedBy: currentUser.name,
+          submittedById: currentUser.id,
+          submittedByRole: currentUser.role
         });
         saveState();
         closeModal();
@@ -1789,6 +1792,7 @@
         }
         i.status = 'Closed';
         i.closedAt = formatDate(new Date());
+        i.closedBy = currentUser.name;
         i.resolution = document.getElementById('resText').value.trim();
         i.closurePhoto = closurePhotoDataUrl;
         saveState();
@@ -1983,6 +1987,9 @@
         }
         state.audits.unshift({
           id: uid('aud'),
+          submittedBy: currentUser.name,
+          submittedById: currentUser.id,
+          submittedByRole: currentUser.role,
           unitId: document.getElementById('audUnit').value,
           vendorId: document.getElementById('audVendor').value,
           area: document.getElementById('audArea').value,
@@ -2051,6 +2058,7 @@
         }
         a.status = 'Closed';
         a.closedAt = formatDate(new Date());
+        a.closedBy = currentUser.name;
         a.correctiveAction = document.getElementById('audAction').value.trim();
         a.closurePhoto = closurePhotoDataUrl;
         saveState();
@@ -2134,8 +2142,37 @@
       return dateStr >= bounds.start && dateStr <= bounds.end;
     }
 
+    // Pan-India accounts without explicit assignments retain the original national scope.
+    function getReportScope() {
+      if (!currentUser) return [];
+      const account = getUserById(currentUser.id);
+      if (!account || account.role !== currentUser.role) return [];
+      const units = getScopedUnits(account);
+      if (account.role !== ROLES.PAN_INDIA) return units;
+      const regions = account.regions ?? account.assignedRegions ?? (account.region ? [account.region] : null);
+      const ids = account.unitIds ?? account.assignedUnitIds;
+      return units.filter(u => (!Array.isArray(regions) || regions.includes(u.region))
+        && (!Array.isArray(ids) || ids.includes(u.id)));
+    }
+
+    function canDownloadReports() {
+      return [ROLES.ADMIN, ROLES.PAN_INDIA, ROLES.RM, ROLES.VENDOR].includes(currentUser?.role);
+    }
+
+    function submittedByAccount(record, role, id) {
+      // Older issues stored a submitter name. Older audits stored only the vendor ID.
+      if (record.submittedByRole && record.submittedByRole !== role) return false;
+      if (record.submittedById) return record.submittedById === id;
+      if (record.submittedByRole) return record.submittedByRole === role;
+      const account = getUserById(id);
+      const name = String(record.submittedBy || '').trim().toLowerCase();
+      if (!name) return role === ROLES.VENDOR && Boolean(id);
+      return !!account && account.role === role && [account.id, account.email, account.name]
+        .some(value => value && String(value).trim().toLowerCase() === name);
+    }
+
     function getFilteredReportUnits() {
-      const scopedUnits = getScopedUnits(currentUser);
+      const scopedUnits = canDownloadReports() ? getReportScope() : [];
       const isRegionRole = [ROLES.PAN_INDIA, ROLES.ADMIN].includes(currentUser.role);
       if (reportState.scopeMode === 'all') return scopedUnits;
       if (isRegionRole) {
@@ -2154,19 +2191,19 @@
       const services = state.schedules.filter(s => {
         if (!unitIdSet.has(s.unitId)) return false;
         if (currentUser.role === ROLES.VENDOR && s.vendorId !== currentUser.id) return false;
-        return isDateInBounds(s.date, bounds);
+        return s.status === 'Done' && isDateInBounds(s.completionDate || s.date, bounds);
       });
 
       const issues = state.issues.filter(i => {
         if (!unitIdSet.has(i.unitId)) return false;
         if (currentUser.role === ROLES.VENDOR && i.vendorId !== currentUser.id) return false;
-        return isDateInBounds(i.createdAt, bounds);
+        return submittedByAccount(i, ROLES.UNIT, i.unitId) && isDateInBounds(i.createdAt, bounds);
       });
 
       const audits = state.audits.filter(a => {
         if (!unitIdSet.has(a.unitId)) return false;
         if (currentUser.role === ROLES.VENDOR && a.vendorId !== currentUser.id) return false;
-        return isDateInBounds(a.createdAt, bounds);
+        return submittedByAccount(a, ROLES.VENDOR, a.vendorId) && isDateInBounds(a.createdAt, bounds);
       });
 
       return { units, services, issues, audits, bounds };
@@ -2188,101 +2225,25 @@
     }
 
     window.downloadFilteredReport = function() {
-      if (reportState.scopeMode === 'selected' && reportState.selectedIds.length === 0) {
-        const isRegionRole = [ROLES.PAN_INDIA, ROLES.ADMIN].includes(currentUser.role);
-        showToast(`Please select at least one ${isRegionRole ? 'region' : 'unit'} to download.`, 'error');
-        return;
+      if (!canDownloadReports()) return;
+      if (reportState.scopeMode === 'selected' && !reportState.selectedIds.length) {
+        const byRegion = [ROLES.PAN_INDIA, ROLES.ADMIN].includes(currentUser.role);
+        return showToast(byRegion ? 'Select at least one region.' : 'Select at least one assigned unit.', 'error');
       }
-      const { services, issues, audits, bounds } = getFilteredReportData();
-      const roleTag = currentUser.role.replace(/[^a-zA-Z0-9]/g, '_');
-
-      if (reportState.type === 'service') {
-        const headers = ['Unit Name', 'Region', 'Assigned RMs', 'Vendor', 'Scheduled Date', 'Status', 'Completion Date', 'Treatments', 'Chemicals Used', 'Rodent Glue Pad (Nos.)', 'CMT Pad (Nos.)', 'Denial / Rejection Reason', 'Missed Reason', 'Notes', 'Photos Attached'];
-        const rows = services.map(s => {
-          const u = getUserById(s.unitId);
-          const v = getUserById(s.vendorId);
-          const rms = u ? (u.rmIds || []).map(id => getUserById(id)).filter(Boolean).map(r => r.name).join('; ') : '';
-          const photoTags = [s.techPhoto ? 'Technician' : '', s.recordPhoto ? 'Service Record' : '', s.chemicalPhoto ? 'Chemical' : ''].filter(Boolean).join(', ') || 'None';
-          return [
-            u ? u.name : '', u ? u.region : '', rms, v ? v.name : '',
-            formatDisplayDate(s.date), s.status, s.completionDate ? formatDisplayDate(s.completionDate) : '—',
-            (s.treatments || []).join('; '), (s.chemicalsUsed || []).join('; '), s.rodentGluePadQty || '', s.cmtPadQty || '',
-            s.denialReason || '', s.missedReason || '', s.notes || '', photoTags
-          ];
-        });
-        downloadCSV(`Service_Report_${roleTag}_${bounds.tag}.csv`, headers, rows);
-        return;
+      const data = getFilteredReportData();
+      if (!data.bounds.start || !data.bounds.end || data.bounds.start > data.bounds.end) {
+        return showToast('Select a valid report period.', 'error');
       }
-
-      if (reportState.type === 'issue') {
-        const headers = ['Unit Name', 'Region', 'Vendor', 'Area', 'Pest Type', 'Description', 'Raised Date', 'Status', 'Closed Date', 'Resolution', 'Submitted By', 'Photos Attached'];
-        const rows = issues.map(i => {
-          const u = getUserById(i.unitId);
-          const v = getUserById(i.vendorId);
-          const photoTags = [i.photo ? 'Submitted Photo' : '', i.closurePhoto ? 'Closure Photo' : ''].filter(Boolean).join(', ') || 'None';
-          return [
-            u ? u.name : '', u ? u.region : '', v ? v.name : '', i.area, i.pestType,
-            i.description, formatDisplayDate(i.createdAt), i.status,
-            i.closedAt ? formatDisplayDate(i.closedAt) : '—', i.resolution || '', i.submittedBy || '', photoTags
-          ];
-        });
-        downloadCSV(`Issue_Report_${roleTag}_${bounds.tag}.csv`, headers, rows);
-        return;
+      try {
+        complianceExcel.download(data, reportState.type, currentUser);
+      } catch (err) {
+        console.error('Excel export failed', err);
+        showToast('Unable to create the workbook. ' + err.message, 'error');
       }
-
-      if (reportState.type === 'audit') {
-        const headers = ['Unit Name', 'Region', 'Vendor', 'Area', 'Pest / Risk Category', 'Audit Findings', 'Posted Date', 'Status', 'Closed Date', 'Corrective Action', 'Photos Attached'];
-        const rows = audits.map(a => {
-          const u = getUserById(a.unitId);
-          const v = getUserById(a.vendorId);
-          const photoTags = [a.photo ? 'Audit Photo' : '', a.closurePhoto ? 'Closure Photo' : ''].filter(Boolean).join(', ') || 'None';
-          return [
-            u ? u.name : '', u ? u.region : '', v ? v.name : '', a.area, a.pestType,
-            a.findings, formatDisplayDate(a.createdAt), a.status,
-            a.closedAt ? formatDisplayDate(a.closedAt) : '—', a.correctiveAction || '', photoTags
-          ];
-        });
-        downloadCSV(`Audit_Report_${roleTag}_${bounds.tag}.csv`, headers, rows);
-        return;
-      }
-
-      // All report (Service + Issue + Audit)
-      const headers = ['Record Type', 'Unit Name', 'Region', 'Vendor', 'Date', 'Status', 'Closure / Completion Date', 'Area', 'Pest Type', 'Details / Remarks', 'Photos Attached'];
-      const rows = [];
-      services.forEach(s => {
-        const u = getUserById(s.unitId);
-        const v = getUserById(s.vendorId);
-        const detail = [
-          (s.treatments && s.treatments.length) ? `Treatments: ${s.treatments.join(', ')}` : '',
-          (s.chemicalsUsed && s.chemicalsUsed.length) ? `Chemicals: ${s.chemicalsUsed.join(', ')}` : '',
-          s.rodentGluePadQty ? `Rodent glue pad: ${s.rodentGluePadQty} Nos.` : '',
-          s.cmtPadQty ? `CMT pad: ${s.cmtPadQty} Nos.` : '',
-          s.notes,
-          s.denialReason ? `Rejected/Denied: ${s.denialReason}` : '',
-          s.missedReason ? `Missed: ${s.missedReason}` : ''
-        ].filter(Boolean).join(' | ');
-        const photoTags = [s.techPhoto ? 'Technician' : '', s.recordPhoto ? 'Service Record' : '', s.chemicalPhoto ? 'Chemical' : ''].filter(Boolean).join(', ') || 'None';
-        rows.push(['Service', u ? u.name : '', u ? u.region : '', v ? v.name : '', formatDisplayDate(s.date), s.status, s.completionDate ? formatDisplayDate(s.completionDate) : '—', '—', '—', detail, photoTags]);
-      });
-      issues.forEach(i => {
-        const u = getUserById(i.unitId);
-        const v = getUserById(i.vendorId);
-        const detail = [i.description, i.resolution ? `Resolution: ${i.resolution}` : ''].filter(Boolean).join(' | ');
-        const photoTags = [i.photo ? 'Submitted Photo' : '', i.closurePhoto ? 'Closure Photo' : ''].filter(Boolean).join(', ') || 'None';
-        rows.push(['Issue', u ? u.name : '', u ? u.region : '', v ? v.name : '', formatDisplayDate(i.createdAt), i.status, i.closedAt ? formatDisplayDate(i.closedAt) : '—', i.area, i.pestType, detail, photoTags]);
-      });
-      audits.forEach(a => {
-        const u = getUserById(a.unitId);
-        const v = getUserById(a.vendorId);
-        const detail = [a.findings, a.correctiveAction ? `Unit Closure Action: ${a.correctiveAction}` : ''].filter(Boolean).join(' | ');
-        const photoTags = [a.photo ? 'Audit Photo' : '', a.closurePhoto ? 'Closure Photo' : ''].filter(Boolean).join(', ') || 'None';
-        rows.push(['Audit', u ? u.name : '', u ? u.region : '', v ? v.name : '', formatDisplayDate(a.createdAt), a.status, a.closedAt ? formatDisplayDate(a.closedAt) : '—', a.area, a.pestType, detail, photoTags]);
-      });
-      serviceFeedback.appendCsv(rows, bounds);
-      downloadCSV(`All_Report_${roleTag}_${bounds.tag}.csv`, headers, rows);
     };
 
     window.downloadFilteredPhotoReport = function() {
+      if (!canDownloadReports()) return;
       if (reportState.scopeMode === 'selected' && reportState.selectedIds.length === 0) {
         const isRegionRole = [ROLES.PAN_INDIA, ROLES.ADMIN].includes(currentUser.role);
         showToast(`Please select at least one ${isRegionRole ? 'region' : 'unit'} to download.`, 'error');
@@ -2299,7 +2260,7 @@
       const showAudit = reportState.type === 'all' || reportState.type === 'audit';
 
       const serviceSection = showService ? `
-        <h2>1. Service Schedules (Done, Accepted, Proposed, Rejected/Denied & Missed) — ${services.length}</h2>
+        <h2>1. Completed Services — ${services.length}</h2>
         ${services.length === 0 ? '<p class="muted">No service records in selected range.</p>' : services.map(s => {
           const u = getUserById(s.unitId);
           const v = getUserById(s.vendorId);
@@ -2327,7 +2288,7 @@
       ` : '';
 
       const issueSection = showIssue ? `
-        <h2>2. Issues Tracker (Submitted & Closed) — ${issues.length}</h2>
+        <h2>2. Issues Submitted by Units — ${issues.length}</h2>
         ${issues.length === 0 ? '<p class="muted">No issue records in selected range.</p>' : issues.map(i => {
           const u = getUserById(i.unitId);
           const v = getUserById(i.vendorId);
@@ -2350,7 +2311,7 @@
       ` : '';
 
       const auditSection = showAudit ? `
-        <h2>3. Audits Tracker (Audit by Vendor & Audit Closure by Unit) — ${audits.length}</h2>
+        <h2>3. Vendor Audits — ${audits.length}</h2>
         ${audits.length === 0 ? '<p class="muted">No audit records in selected range.</p>' : audits.map(a => {
           const u = getUserById(a.unitId);
           const v = getUserById(a.vendorId);
@@ -2360,9 +2321,9 @@
                 <strong>${escapeHtml(u ? u.name : 'Unknown')} (${escapeHtml(u ? u.region : '')}) — ${escapeHtml(a.area)} / ${escapeHtml(a.pestType)}</strong>
                 <span class="badge">${escapeHtml(a.status)}</span>
               </div>
-              <div class="meta">Auditor (Vendor): <b>${escapeHtml(v ? v.name : '—')}</b> | Posted: <b>${escapeHtml(formatDisplayDate(a.createdAt))}</b>${a.closedAt ? ` | Closed by Unit: <b>${escapeHtml(formatDisplayDate(a.closedAt))}</b>` : ''}</div>
+              <div class="meta">Auditor (Vendor): <b>${escapeHtml(v ? v.name : '—')}</b> | Posted: <b>${escapeHtml(formatDisplayDate(a.createdAt))}</b>${a.closedAt ? ` | Closed: <b>${escapeHtml(formatDisplayDate(a.closedAt))}</b>` : ''}</div>
               <div class="meta"><b>Audit Findings:</b> ${escapeHtml(a.findings)}</div>
-              ${a.correctiveAction ? `<div class="meta ok"><b>Unit Closure Action:</b> ${escapeHtml(a.correctiveAction)}</div>` : ''}
+              ${a.correctiveAction ? `<div class="meta ok"><b>Corrective Action:</b> ${escapeHtml(a.correctiveAction)}</div>` : ''}
               <div class="photos">
                 ${imgCard('Vendor Audit Photo', a.photo)}
                 ${imgCard('Unit Audit Closure Photo', a.closurePhoto)}
@@ -2406,7 +2367,6 @@
   ${serviceSection}
   ${issueSection}
   ${auditSection}
-  ${serviceFeedback.reportHtml(bounds)}
 </body>
 </html>`;
 
@@ -2428,8 +2388,9 @@
     };
 
     function renderReports() {
+      if (!canDownloadReports()) return;
       const isRegionRole = [ROLES.PAN_INDIA, ROLES.ADMIN].includes(currentUser.role);
-      const scopedUnits = getScopedUnits(currentUser);
+      const scopedUnits = getReportScope();
       const availableRegions = Array.from(new Set(scopedUnits.map(u => u.region).filter(Boolean)));
       const quarterOpts = getQuarterOptions();
       const years = ['2025', '2026', '2027', '2028'];
@@ -2493,7 +2454,7 @@
         <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-5 mb-6">
           <div>
             <h3 class="text-sm font-bold text-slate-900">Download Compliance Report</h3>
-            <p class="text-xs text-slate-500 mt-0.5">Select report type, ${isRegionRole ? 'regions' : 'assigned units'}, and time period to download CSV or full Photo Report.</p>
+            <p class="text-xs text-slate-500 mt-0.5">Select report type, ${isRegionRole ? 'regions' : 'assigned units'}, and time period to download Excel or the full Photo Report.</p>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -2566,9 +2527,9 @@
               ${(reportState.type === 'all' || reportState.type === 'audit') ? `<span class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 font-semibold">Audits: ${audits.length}</span>` : ''}
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <button onclick="downloadFilteredReport()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition flex items-center gap-2">
+              <button id="downloadExcelBtn" onclick="downloadFilteredReport()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition flex items-center gap-2">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
-                Download CSV
+                Download Excel
               </button>
               <button onclick="downloadFilteredPhotoReport()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition flex items-center gap-2">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/></svg>
@@ -2602,7 +2563,6 @@
       if (selAllBtn) selAllBtn.onclick = () => { reportState.selectedIds = scopeItems.map(i => i.value); renderReports(); };
       const clrAllBtn = document.getElementById('repClearAllBtn');
       if (clrAllBtn) clrAllBtn.onclick = () => { reportState.selectedIds = []; renderReports(); };
-      serviceFeedback.reportLink(bounds);
     }
 
     // ==================== 6. ADMIN & HIERARCHY VIEW ====================
@@ -3277,6 +3237,416 @@
     // Initialize Login Screen
     renderDemoAccounts();
   </script>
+  <!-- Local Excel export. The workbook is built from the signed-in account's filtered rows. -->
+  <script>
+    const complianceExcel = (() => {
+      const ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+      const rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+      const packageRel = 'http://schemas.openxmlformats.org/package/2006/relationships';
+      const office = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
+      const prolog = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+      const xml = value => escapeHtml(String(value ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, ''));
+      function excelText(value) {
+        const str = String(value ?? '');
+        if (str.length > 32767) throw Error('A comment exceeds the Excel limit of 32,767 characters.');
+        return xml(str.replace(/_x[0-9a-f]{4}_/gi, token => '_x005F_' + token.slice(1)));
+      }
+
+      function column(n) {
+        let result = '';
+        for (; n > 0; n = Math.floor((n - 1) / 26)) result = String.fromCharCode(65 + (n - 1) % 26) + result;
+        return result;
+      }
+
+      // A small ZIP writer keeps downloads independent of a second CDN or server.
+      const crcTable = Uint32Array.from({length:256}, (_, n) => {
+        for (let j = 0; j < 8; j++) n = (n >>> 1) ^ (n & 1 ? 0xedb88320 : 0);
+        return n;
+      });
+      function archive(files) {
+        const encoder = new TextEncoder();
+        const chunks = [], directory = [];
+        let offset = 0, size = 0;
+        function header(...fields) {
+          const bytes = new Uint8Array(fields.reduce((n, v) => n + (Array.isArray(v) ? 4 : 2), 0));
+          const view = new DataView(bytes.buffer);
+          let at = 0;
+          for (const v of fields) {
+            if (Array.isArray(v)) { view.setUint32(at, v[0], true); at += 4; }
+            else { view.setUint16(at, v, true); at += 2; }
+          }
+          return bytes;
+        }
+        const entries = Object.entries(files);
+        if (entries.length >= 65535) throw Error('Select a shorter period for this many photos.');
+        for (const [path, content] of entries) {
+          const name = encoder.encode(path);
+          const data = typeof content === 'string' ? encoder.encode(content) : content;
+          let crc = 0xffffffff;
+          for (let i = 0; i < data.length; i++) crc = crcTable[(crc ^ data[i]) & 255] ^ (crc >>> 8);
+          crc = (crc ^ 0xffffffff) >>> 0;
+          const common = [20, 0x800, 0, 0, 33, [crc], [data.length], [data.length], name.length, 0];
+          const local = header([0x04034b50], ...common);
+          const central = header([0x02014b50], 20, ...common, 0, 0, 0, [0], [offset]);
+          chunks.push(local, name, data);
+          directory.push(central, name);
+          offset += local.length + name.length + data.length;
+          size += central.length + name.length;
+          if (offset + size > 0xffffffff) throw Error('The workbook is too large. Select a shorter period.');
+        }
+        const end = header([0x06054b50], 0, 0, entries.length, entries.length, [size], [offset], 0);
+        return new Blob([...chunks, ...directory, end], {type:office + 'sheet'});
+      }
+
+      function relationships(list) {
+        return prolog + `<Relationships xmlns="${packageRel}">` + list.map(([kind,path],i) =>
+          `<Relationship Id="rId${i+1}" Type="${rel}/${kind}" Target="${path}"/>`).join('') + '</Relationships>';
+      }
+
+      function styles() {
+        const fonts = [
+          [10,'1E293B'], [14,'FFFFFF',true], [10,'FFFFFF',true], [10,'475569'],
+          [10,'3730A3',true], [10,'036A53',true], [10,'4338CA',true,true], [10,'0F172A',true]
+        ];
+        const fills = ['0F172A','4F46E5','EEF2FF','F8FAFC','FFFFFF','ECFDF5','E2E8F0'];
+        // font, fill, alignment, number format
+        const formats = [
+          [0,6], [1,2], [2,3], [3,5], [4,4], [5,7,'center'], [7,8],
+          [0,6], [0,5], [0,6,'center',164], [0,5,'center',164],
+          [0,6,'right',1], [0,5,'right',1], [6,6], [6,5], [2,2], [4,4,'center']
+        ];
+        return prolog + `<styleSheet xmlns="${ns}">
+          <numFmts count="1"><numFmt numFmtId="164" formatCode="dd-mmm-yyyy"/></numFmts>
+          <fonts count="${fonts.length}">${fonts.map(([size,colour,bold,underline]) =>
+            `<font>${bold?'<b/>':''}${underline?'<u/>':''}<sz val="${size}"/><color rgb="FF${colour}"/><name val="Calibri"/><family val="2"/></font>`).join('')}</fonts>
+          <fills count="${fills.length+2}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>
+            ${fills.map(c => `<fill><patternFill patternType="solid"><fgColor rgb="FF${c}"/><bgColor indexed="64"/></patternFill></fill>`).join('')}</fills>
+          <borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
+          <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+          <cellXfs count="${formats.length}">${formats.map(([font,fill,alignment='left',number=0]) =>
+            `<xf numFmtId="${number}" fontId="${font}" fillId="${fill}" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="${alignment}" vertical="center" wrapText="1" indent="${alignment==='center'?0:1}"/></xf>`).join('')}</cellXfs>
+          <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+        </styleSheet>`;
+      }
+
+      // Dates and material counts are actual numeric cells. User text never becomes a formula.
+      function dateNumber(day) {
+        if (!day) return '';
+        const stamp = Date.parse(String(day).slice(0,10) + 'T00:00:00Z');
+        return Number.isFinite(stamp) ? Math.round(stamp / 86400000) + 25569 : String(day);
+      }
+      function qty(value) {
+        if (value == null || value === '') return '';
+        return Number.isFinite(Number(value)) ? Number(value) : String(value);
+      }
+
+      function reportDefinitions(data, type) {
+        const common = [['Region',18],['Unit',37],['Vendor',29]];
+        const photos = [['Photo evidence',36,'proof']];
+        const service = {
+          name:'Service', title:'Completed services', source:data.services,
+          columns:[...common,['Completed on',19,'date'],['Scheduled for',19,'date'],['Status',15],
+            ['Completed by',32],['Treatments',37],['Chemicals used',37],['Rodent glue pads',19,'number'],
+            ['CMT pads',15,'number'],['Completion remarks',50],['Regional managers',40],...photos],
+          values:(s,u) => [dateNumber(s.completionDate), dateNumber(s.date), s.status, s.completedBy || '',
+            (s.treatments || []).join(', '), (s.chemicalsUsed || []).join(', '), qty(s.rodentGluePadQty),
+            qty(s.cmtPadQty), s.notes || '', (u.rmIds || []).map(id => getUserById(id)?.name).filter(Boolean).join(', ')],
+          images:s => [['Technician',s.techPhoto],['Service record',s.recordPhoto],['Chemical',s.chemicalPhoto]]
+        };
+        function tracker(audit) {
+          return {
+            name:audit ? 'Audit' : 'Issues',
+            title:audit ? 'Vendor audits' : 'Issues submitted by units',
+            source:audit ? data.audits : data.issues,
+            columns:[...common,[audit?'Audit date':'Raised on',19,'date'],['Status',15],['Closed on',19,'date'],
+              ['Area',26],[audit?'Pest or risk':'Pest type',20],[audit?'Audit findings and recommendations':'Issue description',53],
+              ['Submitted by',34],[audit?'Corrective action':'Resolution',48],['Closed by',32],...photos],
+            values:(row,u,v) => [dateNumber(row.createdAt),row.status,dateNumber(row.closedAt),
+              row.area,row.pestType,audit ? row.findings : row.description,
+              row.submittedBy || (audit ? v : u.name),audit ? row.correctiveAction : row.resolution,row.closedBy || ''],
+            images:row => [[audit?'Audit finding':'Issue',row.photo],['Closure',row.closurePhoto]]
+          };
+        }
+        const tabs = {service,issue:tracker(false),audit:tracker(true)};
+        return type === 'all' ? Object.values(tabs) : [tabs[type]];
+      }
+
+      function decodePhoto(src) {
+        if (typeof src !== 'string') return null;
+        const match = /^data:image\/(png|jpeg|jpg);base64,/i.exec(src);
+        if (!match) return null;
+        try {
+          const str = atob(src.slice(match[0].length));
+          const bytes = new Uint8Array(str.length);
+          for (let i=0;i<str.length;i++) bytes[i]=str.charCodeAt(i);
+          const dv = new DataView(bytes.buffer);
+          if (bytes[0]===137 && bytes[1]===80 && bytes[2]===78 && bytes[3]===71) {
+            return {bytes,extension:'png',width:dv.getUint32(16),height:dv.getUint32(20)};
+          }
+          if (bytes[0]!==255 || bytes[1]!==216) return null;
+          let pos = 2;
+          while (pos + 9 < bytes.length && bytes[pos]===255) {
+            const marker = bytes[pos+1];
+            if ([192,193,194,195].includes(marker)) {
+              return {bytes,extension:'jpeg',width:dv.getUint16(pos+7),height:dv.getUint16(pos+5)};
+            }
+            pos += 2 + dv.getUint16(pos+2);
+          }
+        } catch { return null; }
+        return null;
+      }
+
+      function addPictures(files, sheetNumber, pictures) {
+        const links = [], anchors = [];
+        pictures.forEach(({photo,label,row,col},i) => {
+          const filename = 'proof-' + sheetNumber + '-' + (i+1) + '.' + photo.extension;
+          files['xl/media/' + filename] = photo.bytes;
+          links.push(['image','../media/'+filename]);
+          const scale = Math.min(298 / photo.width, 196 / photo.height);
+          const w = Math.round(photo.width * scale * 9525);
+          const h = Math.round(photo.height * scale * 9525);
+          const id = i+1;
+          anchors.push(`<xdr:oneCellAnchor>
+            <xdr:from><xdr:col>${col}</xdr:col><xdr:colOff>57150</xdr:colOff><xdr:row>${row-1}</xdr:row><xdr:rowOff>57150</xdr:rowOff></xdr:from>
+            <xdr:ext cx="${w}" cy="${h}"/>
+            <xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${id}" name="Proof ${id}" descr="${xml(label)}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>
+              <xdr:blipFill><a:blip r:embed="rId${id}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>
+              <xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${w}" cy="${h}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr>
+            </xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`);
+        });
+        const name = 'drawing'+sheetNumber+'.xml';
+        files['xl/drawings/'+name] = prolog + `<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="${rel}">${anchors.join('')}</xdr:wsDr>`;
+        files['xl/drawings/_rels/'+name+'.rels'] = relationships(links);
+        files['xl/worksheets/_rels/sheet'+sheetNumber+'.xml.rels'] = relationships([['drawing','../drawings/'+name]]);
+      }
+
+      function makeSheet(files, sheetNo, definition, data, national) {
+        const {columns,source,title,name} = definition;
+        const cells = new Map(), heights = new Map(), merges = [], validation = [], pictures = [];
+        function put(col, row, value, style=0, formula='') {
+          if (!cells.has(row)) cells.set(row, new Map());
+          const rowCells = cells.get(row);
+          const ref = column(col) + row;
+          const attr = `r="${ref}" s="${style}"`;
+          const numeric = typeof value === 'number';
+          let cell;
+          if (formula) {
+            cell = `<c ${attr} t="${numeric?'n':'str'}"><f>${xml(formula)}</f><v>${numeric?value:excelText(value)}</v></c>`;
+          } else if (numeric) {
+            cell = `<c ${attr}><v>${value}</v></c>`;
+          } else {
+            cell = `<c ${attr} t="inlineStr"><is><t xml:space="preserve">${excelText(value)}</t></is></c>`;
+          }
+          rowCells.set(col,cell);
+        }
+        function merged(left,right,row,text,style,formula='') {
+          if (right > left) merges.push(`<mergeCell ref="${column(left)}${row}:${column(right)}${row}"/>`);
+          put(left,row,text,style,formula);
+        }
+        function dropdown(ref,formula) {
+          validation.push(`<dataValidation type="list" allowBlank="0" showDropDown="0" showErrorMessage="1" errorTitle="Invalid choice" error="Choose a value from the list." sqref="${ref}"><formula1>${xml(formula)}</formula1></dataValidation>`);
+        }
+
+        // Write only permitted units, including those with no matching activity.
+        const units = [...data.units].sort((a,b) => String(a.region).localeCompare(String(b.region)) || a.name.localeCompare(b.name));
+        const unitMap = new Map(units.map(u => [u.id,u]));
+        const regionOf = u => u.region || 'Unassigned';
+        const duplicateNames = new Map();
+        for (const u of units) duplicateNames.set(u.name, (duplicateNames.get(u.name) || 0)+1);
+        const caption = u => (duplicateNames.get(u.name)>1 ? u.name+' ('+u.email+')' : u.name)
+          + (national ? '' : ' • '+regionOf(u));
+        const items = source.filter(row => unitMap.has(row.unitId)).map(row => {
+          const u = unitMap.get(row.unitId);
+          const vendor = getUserById(row.vendorId)?.name || '—';
+          const values = [regionOf(u),u.name,vendor,...definition.values(row,u,vendor)];
+          return {u, vendor, row, values};
+        }).sort((a,b) => a.values[0].localeCompare(b.values[0]) || a.u.name.localeCompare(b.u.name) || (b.values[3]||0)-(a.values[3]||0));
+        const count = items.length, last = 5 + count;
+        const endCol = column(columns.length);
+        const regions = Array.from(new Set(units.map(regionOf)));
+        const allUnits = 'All units', allRegions = 'All regions';
+        const regionGroups = national ? [null,...regions] : [null];
+        let nextUnitRow = 1;
+        // BC:BE lists each region and the start/end rows of its unit choices in BF.
+        regionGroups.forEach((reg,idx) => {
+          const group = reg === null ? units : units.filter(u => regionOf(u) === reg);
+          put(55,2+idx,reg ?? allRegions);
+          put(56,2+idx,nextUnitRow);
+          put(58,nextUnitRow++,allUnits);
+          for (const u of group) put(58,nextUnitRow++,caption(u));
+          put(57,2+idx,nextUnitRow-1);
+        });
+        const regionLast = regionGroups.length + 1;
+        const unitLast = nextUnitRow-1;
+        const unitRef = national ? '$D$3' : '$B$3';
+        const dateRange = formatDisplayDate(data.bounds.start) + '  to  ' + formatDisplayDate(data.bounds.end);
+        heights.set(1,27); heights.set(2,23); heights.set(3,35); heights.set(4,25); heights.set(5,34);
+        merged(1,3,1,'PestGuard 377   /   '+title,1);
+        merged(4,columns.length,1,dateRange,15);
+        merged(1,3,2,national ? 'Select a region, then choose a unit from that region.' : 'Select any assigned unit or keep all units in view.',3);
+        merged(4,columns.length,2,name==='Service' ? 'The report period uses the completion date, or the scheduled date if unavailable.' :
+          'The report period uses the submission date. Closure details appear when recorded.',3);
+        if (national) {
+          put(1,3,'Region',6); put(2,3,allRegions,4);
+          put(3,3,'Unit',6); merged(4,5,3,allUnits,4);
+          dropdown('B3',`$BC$2:$BC$${regionLast}`);
+          const index = `IFERROR(MATCH($B$3,$BC$2:$BC$${regionLast},0),1)`;
+          put(56,1,1,0,`INDEX($BD$2:$BD$${regionLast},${index})`);
+          put(57,1,units.length+1,0,`INDEX($BE$2:$BE$${regionLast},${index})`);
+          dropdown('D3','_'+name+'Units');
+        } else {
+          put(1,3,'Unit',6); merged(2,3,3,allUnits,4);
+          dropdown('B3',`$BF$1:$BF$${unitLast}`);
+        }
+        const summaryCol = national ? 6 : 4;
+        put(summaryCol,3,'Records',6);
+        put(summaryCol+1,3,count,5,`$BA$${last}`);
+        const note = name === 'Service' ? 'Only completed visits are included.' :
+          name === 'Issues' ? 'Only issues raised by units are included.' : 'Only audits submitted by vendors are included.';
+        const empty = national ? 'No matching records. Choose All units after switching regions.' : 'No records match this unit and period.';
+        merged(1,3,4,count ? note : empty,3,`IF($BA$${last}=0,"${empty}","${note}")`);
+        columns.forEach(([header],index) => put(index+1,5,header,2));
+        put(53,5,0);
+        let galleryRow = Math.max(last+4,10);
+        const galleryTop = galleryRow-1;
+
+        // Hidden source columns contain only this report's data. Cumulative matches
+        // let classic Excel display a compact list without macros or dynamic arrays.
+        items.forEach(({u, row, vendor, values},i) => {
+          const r = i+6;
+          const photos = definition.images(row).map(([label,src]) => ({label,photo:decodePhoto(src)}))
+            .filter(entry => entry.photo?.width && entry.photo?.height);
+          put(51,r,photos.length ? galleryRow : 0);
+          if (photos.length) {
+            const when = row.completionDate || row.createdAt || row.date;
+            merged(1,3,galleryRow,u.name+'   •   '+formatDisplayDate(when)+'   •   '+vendor,15);
+            merged(4,6,galleryRow,'Back to records',13,`HYPERLINK("#'${name}'!A3","Back to records")`);
+            heights.set(galleryRow,30);
+            photos.forEach(({label,photo},p) => {
+              const start = [1,3,5][p], end = [2,4,7][p];
+              merged(start,end,galleryRow+1,label,6);
+              pictures.push({label,photo,row:galleryRow+2,col:start-1});
+            });
+            heights.set(galleryRow+1,20); heights.set(galleryRow+2,161);
+            galleryRow += 4;
+          }
+          values.push(photos.map(pic => pic.label).join(', ') || '—');
+          put(52,r,caption(u));
+          const unitMatch = `OR(${unitRef}="All units",${unitRef}="",AZ${r}=${unitRef})`;
+          const match = national ? `AND(OR($B$3="All regions",$B$3="",AA${r}=$B$3),${unitMatch})` : unitMatch;
+          put(53,r,i+1,0,`BA${r-1}+IF(${match},1,0)`);
+          const position = `ROWS($B$6:B${r})`;
+          put(54,r,i+1,0,`IF(${position}>$BA$${last},0,MATCH(${position}-1,$BA$5:$BA$${last},1))`);
+          let lines = 2;
+          columns.forEach(([,width,kind],k) => {
+            const v = values[k] ?? '';
+            const raw = column(k+27);
+            put(k+27,r,v);
+            let expression = `INDEX(${raw}$6:${raw}$${last},$BB${r})`;
+            let style = kind==='date'?9:kind==='number'?11:7;
+            if (kind==='proof') {
+              const link = `INDEX(AY$6:AY$${last},$BB${r})`;
+              expression = `IF(${link}=0,"—",HYPERLINK("#'${name}'!A"&${link},${expression}))`;
+              style = 13;
+            } else if (kind === 'date' || kind === 'number') {
+              expression = `IF(${expression}="","",${expression})`;
+            } else {
+              expression += '&""';
+            }
+            put(k+1,r,v,style + (i%2),`IF($BB${r}=0,"",${expression})`);
+            if (typeof v === 'string') lines = Math.max(lines, v.split('\n').reduce((n,l) => n+Math.max(1,Math.ceil(l.length/(width*0.86))),0));
+          });
+          heights.set(r,Math.min(400,lines*15+8));
+        });
+        if (pictures.length) {
+          merged(4,columns.length,4,'Select the photo evidence link to view the original stamped photos below the records.',3);
+          merged(1,7,galleryTop,'Photo evidence   /   All records in this export',2);
+          heights.set(galleryTop,24);
+          addPictures(files,sheetNo,pictures);
+        }
+        if (!count) {
+          merged(1,3,6,'No records for the selected period and assignments.',3);
+          heights.set(6,32);
+        }
+        const rowXml = Array.from(cells.keys()).sort((a,b)=>a-b).map(r => {
+          const body = [...cells.get(r)].sort((a,b) => a[0]-b[0]).map(entry => entry[1]).join('');
+          const height = heights.get(r);
+          return `<row r="${r}"${height ? ` ht="${height}" customHeight="1"` : ''}>${body}</row>`;
+        }).join('');
+        const widths = columns.map(([,width],i) => `<col min="${i+1}" max="${i+1}" width="${width}" customWidth="1"/>`).join('');
+        files['xl/worksheets/sheet'+sheetNo+'.xml'] = prolog + `<worksheet xmlns="${ns}" xmlns:r="${rel}">
+          <sheetPr><tabColor rgb="${({Service:'FF4F46E5',Issues:'FFB45309',Audit:'FF047857'})[name]}"/><pageSetUpPr fitToPage="1"/></sheetPr>
+          <sheetViews><sheetView showGridLines="0" zoomScale="85" workbookViewId="0">
+            <pane xSplit="2" ySplit="5" topLeftCell="C6" activePane="bottomRight" state="frozen"/>
+            <selection pane="topRight" activeCell="C3" sqref="C3"/><selection pane="bottomLeft" activeCell="A6" sqref="A6"/>
+            <selection pane="bottomRight" activeCell="C6" sqref="C6"/>
+          </sheetView></sheetViews>
+          <sheetFormatPr defaultRowHeight="16"/>
+          <cols>${widths}<col min="${columns.length+1}" max="58" hidden="1" width="12" customWidth="1"/></cols>
+          <sheetData>${rowXml}</sheetData>
+          <autoFilter ref="A5:${endCol}${last}"/>
+          <mergeCells count="${merges.length}">${merges.join('')}</mergeCells>
+          <dataValidations count="${validation.length}">${validation.join('')}</dataValidations>
+          <pageMargins left="0.25" right="0.25" top="0.45" bottom="0.45" header="0.2" footer="0.2"/>
+          <pageSetup paperSize="8" orientation="landscape" fitToWidth="1" fitToHeight="0"/>
+          ${pictures.length?'<drawing r:id="rId1"/>':''}</worksheet>`;
+        return {endCol,endRow:pictures.length ? galleryRow-2 : Math.max(last,6),drawings:!!pictures.length};
+      }
+
+      function download(data,type,account) {
+        const national = [ROLES.ADMIN,ROLES.PAN_INDIA].includes(account.role);
+        const tabs = reportDefinitions(data,type);
+        const files = {};
+        const refs = [], overrides = [], sheets = [], names = [];
+        function override(path,mime) {
+          overrides.push(`<Override PartName="/${path}" ContentType="${mime}"/>`);
+        }
+        files['_rels/.rels'] = relationships([['officeDocument','xl/workbook.xml']]);
+        override('xl/workbook.xml',office+'sheet.main+xml');
+        override('xl/styles.xml',office+'styles+xml');
+        files['xl/styles.xml'] = styles();
+        tabs.forEach((tab,i) => {
+          const n = i+1, path = 'worksheets/sheet'+n+'.xml';
+          const result = makeSheet(files,n,tab,data,national);
+          refs.push(['worksheet',path]);
+          sheets.push(`<sheet name="${tab.name}" sheetId="${n}" r:id="rId${n}"/>`);
+          override('xl/'+path,office+'worksheet+xml');
+          if (result.drawings) override('xl/drawings/drawing'+n+'.xml','application/vnd.openxmlformats-officedocument.drawing+xml');
+          // A defined name keeps the dependent list intact in both Excel and Calc.
+          if (national) {
+            const sheet = "'" + tab.name + "'!";
+            const first = sheet + '$BD$1', last = sheet + '$BE$1';
+            names.push(`<definedName name="_${tab.name}Units">OFFSET(${sheet}$BF$1,${first}-1,0,${last}-${first}+1,1)</definedName>`);
+          }
+          names.push(`<definedName name="_xlnm.Print_Area" localSheetId="${i}">'${tab.name}'!$A$1:$${result.endCol}$${result.endRow}</definedName>`);
+          names.push(`<definedName name="_xlnm.Print_Titles" localSheetId="${i}">'${tab.name}'!$1:$5</definedName>`);
+        });
+        refs.push(['styles','styles.xml']);
+        files['xl/_rels/workbook.xml.rels'] = relationships(refs);
+        files['xl/workbook.xml'] = prolog + `<workbook xmlns="${ns}" xmlns:r="${rel}">
+          <bookViews><workbookView activeTab="0"/></bookViews><sheets>${sheets.join('')}</sheets>
+          <definedNames>${names.join('')}</definedNames><calcPr calcId="191029" calcMode="auto" fullCalcOnLoad="1"/></workbook>`;
+        files['[Content_Types].xml'] = prolog + `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+          <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+          <Default Extension="xml" ContentType="application/xml"/>
+          <Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="png" ContentType="image/png"/>
+          ${overrides.join('')}</Types>`;
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(archive(files));
+        const tag = account.role.replace(/[^a-zA-Z0-9]/g,'_');
+        link.href = url;
+        link.download = `${type==='all'?'All':tabs[0].name}_Report_${tag}_${data.bounds.tag}.xlsx`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        showToast(`Downloaded ${link.download}`);
+      }
+
+      return { download };
+    })();
+  </script>
+
   <!-- ==================== SERVICE FEEDBACK ==================== -->
   <script>
     const serviceFeedback = (() => {
@@ -3330,10 +3700,10 @@
           icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M8 9h8m-8 4h5M5 3h14a2 2 0 012 2v11a2 2 0 01-2 2h-8l-5 4v-4H5a2 2 0 01-2-2V5a2 2 0 012-2z"/>' };
       }
 
-      // The same scope check is used for the list, monthly download and both All reports.
+      // The list and monthly feedback download share one assignment check.
       function scoped(units, bounds) {
         if (!isUnit() && !isReader()) return [];
-        const assigned = new Set(getScopedUnits().map(u => u.id));
+        const assigned = new Set(getReportScope().map(u => u.id));
         const allowed = new Set(units.filter(u => assigned.has(u.id)).map(u => u.id));
         return records().filter(row => row && allowed.has(row.unitId)
           && (currentUser.role !== ROLES.VENDOR || row.vendorId === currentUser.id)
@@ -3347,7 +3717,7 @@
       }
 
       function selectedUnits() {
-        return getScopedUnits().filter(u => (!isNational() || !region || u.region === region)
+        return getReportScope().filter(u => (!isNational() || !region || u.region === region)
           && (!unitId || u.id === unitId));
       }
 
@@ -3531,7 +3901,7 @@
         if (!isUnit() && !isReader()) return;
         const now = today();
         if (!month) month = now.key;
-        const units = getScopedUnits();
+        const units = getReportScope();
         const regions = Array.from(new Set(units.map(u => u.region).filter(Boolean))).sort();
         if (!isNational() || !regions.includes(region)) region = '';
         const available = units.filter(u => !region || u.region === region);
@@ -3543,7 +3913,6 @@
           <div class="${card} mb-5">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
               <h3 class="text-sm font-bold text-slate-900">${isUnit() ? 'Monthly Service Feedback' : 'Service Feedback Report'}</h3>
-              ${isReader() ? `<button id="feedbackBack" class="text-xs font-semibold text-indigo-600 hover:underline">Back to Report</button>` : ''}
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <div><label class="${label}" for="feedbackMonth">Select Month</label>
@@ -3601,7 +3970,6 @@
         };
         if (isReader()) {
           byId('feedbackUnit').onchange = e => { unitId = e.target.value; render(); };
-          byId('feedbackBack').onclick = () => navigateTo('reports');
           byId('feedbackDownload').onclick = download;
         } else if (byId('serviceFeedbackForm')) {
           const owner = currentUser.id, formMonth = month;
@@ -3612,7 +3980,7 @@
       const ratingLabel = row => `${row.rating}/5 • ${names[row.rating - 1] || ''}`;
       const csvText = value => /^[\s\uFEFF]*[=+@-]/.test(String(value)) ? "'" + value : value;
       function download() {
-        if (!isReader()) return;
+        if (!isReader() || activeTab !== tab) return;
         const rows = monthlyRows();
         if (!rows.length) return showToast('No feedback matches the selected filters.', 'info');
         const scope = unitId ? getUserById(unitId)?.name : region || 'All';
@@ -3621,59 +3989,6 @@
           ['Month','Region','Unit Name','Vendor','Rating (1-5)','Comments','Submitted Date','Submitted By'],
           rows.map(row => [row.month, row.region, row.unit, row.vendor, row.rating, row.comments,
             formatDisplayDate(row.createdAt), row.submittedBy].map(csvText)));
-      }
-
-      function reportRows(bounds) {
-        return isReader() ? scoped(getFilteredReportUnits(), bounds) : [];
-      }
-
-      function appendCsv(rows, bounds) {
-        reportRows(bounds).forEach(row => {
-          const detail = [row.month, ratingLabel(row), row.comments].filter(Boolean).join(' | ');
-          rows.push(['Service Feedback',row.unit,row.region,row.vendor,formatDisplayDate(row.createdAt),
-            'Submitted','—','—','—',detail,'None'].map(csvText));
-        });
-      }
-
-      function reportHtml(bounds) {
-        if (reportState.type !== 'all' || !isReader()) return '';
-        const rows = reportRows(bounds);
-        return `<h2>4. Service Feedback — ${rows.length}</h2>${rows.length ? rows.map(row => `
-          <div class="card">
-            <div class="card-head">
-              <strong>${esc(row.unit)} (${esc(row.region)})</strong>
-              <span class="badge">${esc(ratingLabel(row))}</span>
-            </div>
-            <div class="meta">${esc(row.vendor)} | ${esc(row.month)} | Submitted ${esc(formatDisplayDate(row.createdAt))}</div>
-            <div class="meta" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(row.comments || 'No comments')}</div>
-          </div>`).join('') : '<p class="muted">No feedback in selected range.</p>'}`;
-      }
-
-      // Readers enter through Report. Only unit accounts have the extra sidebar item.
-      function reportLink(bounds) {
-        if (!isReader()) return;
-        const all = byId('repType').querySelector('option[value="all"]');
-        all.textContent = 'All report (Service + Issue + Audit + Feedback)';
-        const summary = byId('mainContent').querySelector('div.flex.flex-wrap.items-center.gap-2.text-xs');
-        if (reportState.type === 'all' && summary) {
-          summary.insertAdjacentHTML('beforeend', `<span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-semibold">Feedback: ${reportRows(bounds).length}</span>`);
-        }
-        byId('mainContent').insertAdjacentHTML('beforeend', `
-          <div class="${card} flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 class="text-sm font-bold text-slate-900">Service Feedback</h3>
-              <p class="text-xs text-slate-500 mt-0.5">View and download monthly feedback by ${isNational() ? 'region or unit' : 'assigned unit'}.</p>
-            </div>
-            <button id="feedbackOpen" class="${primary}">View Service Feedback</button>
-          </div>`);
-        byId('feedbackOpen').onclick = () => {
-          month = (reportState.periodType === 'monthly' && reportState.month) || today().key;
-          const scope = reportState.scopeMode === 'selected' && reportState.selectedIds.length === 1 ? reportState.selectedIds[0] : '';
-          region = isNational() ? scope : '';
-          unitId = isNational() ? '' : scope;
-          navigateTo(tab);
-          window.scrollTo(0,0);
-        };
       }
 
       window.addEventListener('storage', event => {
@@ -3689,10 +4004,9 @@
           renderSidebar();
         }
         if (activeTab === tab && !byId('serviceFeedbackForm')) render();
-        if (activeTab === 'reports' && isReader()) renderReports();
       });
 
-      return { menuItem, login, logout, render, appendCsv, reportHtml, reportLink };
+      return { menuItem, login, logout, render, isReader };
     })();
   </script>
 
