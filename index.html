@@ -144,14 +144,6 @@
 
       <!-- Navigation Links -->
       <nav id="sidebarNav" class="flex-1 px-3 py-4 space-y-1 overflow-y-auto scrollbar-thin"></nav>
-
-      <!-- Sign Out (Menu Section Bottom) -->
-      <div class="p-3 border-t border-slate-800 mt-auto">
-        <button id="logoutBtn" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-rose-300 hover:text-white hover:bg-rose-600/20 transition">
-          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9"/></svg>
-          Sign Out
-        </button>
-      </div>
     </aside>
 
     <!-- Main Column -->
@@ -167,8 +159,12 @@
             <p id="pageSubtitle" class="text-xs text-slate-500 truncate hidden sm:block">Overview of pest control compliance</p>
           </div>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <span id="headerRoleBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-800"></span>
+        <div class="flex flex-col items-end gap-0.5 shrink-0">
+          <span id="headerRoleBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-800"></span>
+          <button id="logoutBtn" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50 transition">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9"/></svg>
+            Sign Out
+          </button>
         </div>
       </header>
 
@@ -181,7 +177,7 @@
     /* =========================================================================
        PESTGUARD 377 — COMPLETE APPLICATION LOGIC
        ========================================================================= */
-    const STORAGE_KEY = 'pestguard377_v6_state';
+    const STORAGE_KEY = 'pestguard377_v7_state';
     const DEFAULT_REGIONS = ['North', 'East', 'West', 'South', 'Central', 'Sri Lanka'];
     const DEFAULT_AREAS = [
       'Audi',
@@ -202,6 +198,12 @@
       'Other area'
     ];
     const DEFAULT_PEST_TYPES = ['Rodents', 'Cockroaches', 'Flies', 'Mosquitoes', 'Termites', 'Ants', 'Lizards', 'General'];
+    const TREATMENT_OPTIONS = [
+      'Chemical treatment',
+      'Gel Baiting',
+      'ULV treatment',
+      'Steam Treatment'
+    ];
     const ROLES = {
       ADMIN: 'Admin',
       PAN_INDIA: 'Pan-India Head',
@@ -215,7 +217,7 @@
       schedules: '<path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"/>',
       issues: '<path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>',
       audits: '<path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z"/>',
-      reports: '<path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"/>',
+      reports: '<path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/>',
       admin: '<path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z"/>',
       editMapping: '<path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75"/>',
       custom: '<path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 010 3.75H5.625a1.875 1.875 0 010-3.75z"/>'
@@ -228,7 +230,7 @@
           { id: 'schedules', label: 'Service Schedules', title: 'Service Schedules', subtitle: 'Monthly pest control visits, rescheduling & camera-stamped proof', visible: true, custom: false, content: '' },
           { id: 'issues', label: 'Issues Tracker', title: 'Issues Tracker', subtitle: 'Unit pest incidents, vendor resolutions & 30-day escalation', visible: true, custom: false, content: '' },
           { id: 'audits', label: 'Audits Tracker', title: 'Audits Tracker', subtitle: 'Vendor compliance audits, corrective actions & 30-day escalation', visible: true, custom: false, content: '' },
-          { id: 'reports', label: 'Monthly Email Reports', title: 'Monthly Email Reports', subtitle: 'End-of-Month automated summary & CSV dispatch center (No daily emails)', visible: true, custom: false, content: '' },
+          { id: 'reports', label: 'Report', title: 'Report', subtitle: 'Download compliance reports by type, scope & time period', visible: true, custom: false, content: '' },
           { id: 'admin', label: 'Admin & Hierarchy', title: 'Admin & Hierarchy', subtitle: 'Manage Company Emails, Multi-RM Unit Mapping, Vendors & Backups', visible: true, custom: false, content: '' }
         ],
         buttons: {
@@ -261,6 +263,14 @@
       const m = String(dt.getMonth() + 1).padStart(2, '0');
       const day = String(dt.getDate()).padStart(2, '0');
       return `${y}-${m}-${day}`;
+    }
+    function formatDisplayDate(dateStr) {
+      if (!dateStr) return '—';
+      const parts = String(dateStr).split('-');
+      if (parts.length === 3 && parts[0].length === 4) {
+        return `${parts[2]}-${parts[1]}-${parts[0]}`;
+      }
+      return dateStr;
     }
     function daysAgo(n) {
       const dt = new Date();
@@ -322,32 +332,32 @@
         {
           id: 'sch_1', unitId: 'u_unit_kol', vendorId: 'u_ven_pci', month: curMonth,
           date: `${curMonth}-05`, status: 'Done', completionDate: `${curMonth}-05`,
-          techPhoto: null, recordPhoto: null, notes: 'Routine gel baiting and rodent station check completed.',
-          denialReason: '', missedReason: ''
+          techPhoto: null, recordPhoto: null, chemicalPhoto: null, notes: 'Routine gel baiting and rodent station check completed.',
+          denialReason: '', missedReason: '', treatments: ['Gel Baiting'], chemicalsUsed: ['Maxforce Quantum'], rodentGluePadQty: '4', cmtPadQty: '2'
         },
         {
           id: 'sch_2', unitId: 'u_unit_kol', vendorId: 'u_ven_pci', month: curMonth,
           date: `${curMonth}-12`, status: 'Missed', completionDate: null,
-          techPhoto: null, recordPhoto: null, notes: '',
-          denialReason: '', missedReason: 'Technician did not arrive within scheduled slot.'
+          techPhoto: null, recordPhoto: null, chemicalPhoto: null, notes: '',
+          denialReason: '', missedReason: 'Technician did not arrive within scheduled slot.', treatments: [], chemicalsUsed: [], rodentGluePadQty: '', cmtPadQty: ''
         },
         {
           id: 'sch_3', unitId: 'u_unit_kol', vendorId: 'u_ven_pci', month: curMonth,
           date: daysFromNow(3), status: 'Proposed', completionDate: null,
-          techPhoto: null, recordPhoto: null, notes: 'Scheduled monthly deep treatment.',
-          denialReason: '', missedReason: ''
+          techPhoto: null, recordPhoto: null, chemicalPhoto: null, notes: 'Scheduled monthly deep treatment.',
+          denialReason: '', missedReason: '', treatments: [], chemicalsUsed: [], rodentGluePadQty: '', cmtPadQty: ''
         },
         {
           id: 'sch_4', unitId: 'u_unit_mum', vendorId: 'u_ven_ren', month: curMonth,
           date: `${curMonth}-08`, status: 'Done', completionDate: `${curMonth}-08`,
-          techPhoto: null, recordPhoto: null, notes: 'All kitchen & auditorium traps inspected.',
-          denialReason: '', missedReason: ''
+          techPhoto: null, recordPhoto: null, chemicalPhoto: null, notes: 'All kitchen & auditorium traps inspected.',
+          denialReason: '', missedReason: '', treatments: ['Chemical treatment', 'ULV treatment'], chemicalsUsed: ['Deltamethrin 2.5%', 'Pyrethrum ULV'], rodentGluePadQty: '6', cmtPadQty: '3'
         },
         {
           id: 'sch_5', unitId: 'u_unit_del', vendorId: 'u_ven_pci', month: curMonth,
           date: daysFromNow(5), status: 'Accepted', completionDate: null,
-          techPhoto: null, recordPhoto: null, notes: 'Unit confirmed morning 8 AM slot.',
-          denialReason: '', missedReason: ''
+          techPhoto: null, recordPhoto: null, chemicalPhoto: null, notes: 'Unit confirmed morning 8 AM slot.',
+          denialReason: '', missedReason: '', treatments: [], chemicalsUsed: [], rodentGluePadQty: '', cmtPadQty: ''
         }
       ];
 
@@ -405,13 +415,7 @@
         issues,
         audits,
         defaultUiConfig: getDefaultUiConfig(),
-        userUiConfigs: {},
-        webhookConfig: {
-          provider: 'Supabase Edge Function + Brevo',
-          url: '',
-          cronSchedule: '0 8 1 * * (1st of every month at 08:00 AM IST)',
-          lastDispatched: null
-        }
+        userUiConfigs: {}
       };
     }
 
@@ -420,7 +424,20 @@
     let currentUser = null;
     let activeTab = 'dashboard';
     let activeFilter = 'all';
-    let reportMonth = getCurrentMonth();
+
+    // Report Filter State
+    let reportState = {
+      type: 'all', // 'all' | 'service' | 'issue' | 'audit'
+      scopeMode: 'all', // 'all' | 'selected'
+      selectedIds: [], // region names (for Pan-India/Admin) or unit IDs (for RM/Vendor)
+      periodType: 'monthly', // 'date' | 'range' | 'monthly' | 'quarterly' | 'yearly'
+      singleDate: formatDate(new Date()),
+      fromDate: daysAgo(30),
+      toDate: formatDate(new Date()),
+      month: getCurrentMonth(),
+      quarter: '2026-Q4',
+      year: String(new Date().getFullYear())
+    };
 
     // Draft state for Admin Edit Mapping
     let editorDraft = null;
@@ -649,6 +666,8 @@
       currentUser = user;
       editorDraft = null;
       editorDirty = false;
+      reportState.scopeMode = 'all';
+      reportState.selectedIds = [];
       activeTab = 'dashboard';
       activeFilter = 'all';
       document.getElementById('loginView').classList.add('hidden');
@@ -697,7 +716,7 @@
       const navItems = [];
       (uiCfg.menuItems || []).forEach(item => {
         if (!item.visible) return;
-        if (item.id === 'reports' && ![ROLES.ADMIN, ROLES.PAN_INDIA, ROLES.RM].includes(currentUser.role)) return;
+        if (item.id === 'reports' && ![ROLES.ADMIN, ROLES.PAN_INDIA, ROLES.RM, ROLES.VENDOR].includes(currentUser.role)) return;
         if (item.id === 'admin' && currentUser.role !== ROLES.ADMIN) return;
         let badge = null;
         if (item.id === 'audits' && openAuditsCount > 0) badge = openAuditsCount;
@@ -820,7 +839,7 @@
           <div class="mb-5 p-4 rounded-2xl bg-purple-50 border border-purple-200 flex items-start gap-3">
             <svg class="w-5 h-5 text-purple-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z"/></svg>
             <div class="text-xs sm:text-sm text-purple-900">
-              <span class="font-bold">Pan-India 30-Day Escalation Filter Active:</span> In live Issues & Audits views, you only see unclosed items escalated past 30 days. For full all-region monthly data, visit <button onclick="navigateTo('reports')" class="underline font-semibold">Monthly Email Reports</button>.
+              <span class="font-bold">Pan-India 30-Day Escalation Filter Active:</span> In live Issues & Audits views, you only see unclosed items escalated past 30 days. For full all-region data, visit <button onclick="navigateTo('reports')" class="underline font-semibold">Report</button>.
             </div>
           </div>
         `;
@@ -1013,6 +1032,11 @@
                 ${filtered.length === 0 ? `<tr><td colspan="6" class="px-5 py-10 text-center text-slate-400">No service schedules found for this filter.</td></tr>` : filtered.map(s => {
                   const unit = getUserById(s.unitId);
                   const vendor = getUserById(s.vendorId);
+                  const padSummary = [
+                    s.rodentGluePadQty !== undefined && s.rodentGluePadQty !== '' ? `Rodent glue pad: ${s.rodentGluePadQty} Nos.` : '',
+                    s.cmtPadQty !== undefined && s.cmtPadQty !== '' ? `CMT pad: ${s.cmtPadQty} Nos.` : ''
+                  ].filter(Boolean).join(' • ');
+                  const chemList = (s.chemicalsUsed || []).filter(Boolean);
                   return `
                     <tr class="${s.status === 'Missed' ? 'bg-rose-50/40' : s.status === 'Denied' ? 'bg-orange-50/40' : 'hover:bg-slate-50/70'}">
                       <td class="px-5 py-3.5">
@@ -1021,17 +1045,20 @@
                       </td>
                       <td class="px-5 py-3.5 text-xs font-medium text-slate-700">${escapeHtml(vendor ? vendor.name : 'Unknown')}</td>
                       <td class="px-5 py-3.5">
-                        <div class="font-mono text-xs font-semibold text-slate-900">${escapeHtml(s.date)}</div>
-                        ${s.completionDate ? `<div class="text-[11px] text-emerald-600">Done: ${escapeHtml(s.completionDate)}</div>` : ''}
+                        <div class="font-mono text-xs font-semibold text-slate-900">${escapeHtml(formatDisplayDate(s.date))}</div>
+                        ${s.completionDate ? `<div class="text-[11px] text-emerald-600">Done: ${escapeHtml(formatDisplayDate(s.completionDate))}</div>` : ''}
                       </td>
                       <td class="px-5 py-3.5">
                         <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${statusBadge[s.status] || 'bg-slate-100 text-slate-700'}">${escapeHtml(s.status)}</span>
+                        ${(s.treatments && s.treatments.length) ? `<div class="text-[11px] text-indigo-700 font-medium mt-1 max-w-xs">${escapeHtml(s.treatments.join(', '))}</div>` : ''}
+                        ${chemList.length ? `<div class="text-[11px] text-emerald-800 font-medium mt-0.5 max-w-xs"><strong>Chemicals:</strong> ${escapeHtml(chemList.join(', '))}</div>` : ''}
+                        ${padSummary ? `<div class="text-[11px] text-slate-600 font-medium mt-0.5 max-w-xs">${escapeHtml(padSummary)}</div>` : ''}
                         ${s.denialReason ? `<div class="text-[11px] text-orange-800 font-medium mt-1 max-w-xs"><strong>Denial Reason:</strong> ${escapeHtml(s.denialReason)}</div>` : ''}
                         ${s.missedReason ? `<div class="text-[11px] text-rose-800 font-medium mt-1 max-w-xs"><strong>Missed Reason:</strong> ${escapeHtml(s.missedReason)}</div>` : ''}
                         ${s.notes ? `<div class="text-[11px] text-slate-500 mt-1 max-w-xs truncate" title="${escapeHtml(s.notes)}">${escapeHtml(s.notes)}</div>` : ''}
                       </td>
                       <td class="px-5 py-3.5">
-                        ${(s.techPhoto || s.recordPhoto) ? `
+                        ${(s.techPhoto || s.recordPhoto || s.chemicalPhoto) ? `
                           <button onclick="viewSchedulePhotos('${s.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold transition">
                             View Stamped Photos
                           </button>
@@ -1141,9 +1168,14 @@
             completionDate: null,
             techPhoto: null,
             recordPhoto: null,
+            chemicalPhoto: null,
             notes,
             denialReason: '',
-            missedReason: ''
+            missedReason: '',
+            treatments: [],
+            chemicalsUsed: [],
+            rodentGluePadQty: '',
+            cmtPadQty: ''
           });
         });
         saveState();
@@ -1174,7 +1206,7 @@
           <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
         </div>
         <form id="denyForm" class="p-6 space-y-4">
-          <p class="text-xs text-slate-600">Provide a reason for denying the proposed date (<strong>${escapeHtml(s.date)}</strong>). A notification with your reason will be sent to the Vendor to propose a new date.</p>
+          <p class="text-xs text-slate-600">Provide a reason for denying the proposed date (<strong>${escapeHtml(formatDisplayDate(s.date))}</strong>). A notification with your reason will be sent to the Vendor to propose a new date.</p>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Reason for Denial *</label>
             <textarea id="denyReasonInput" required rows="3" placeholder="e.g., Unit has special event on this date; please schedule on weekday morning." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea>
@@ -1212,7 +1244,7 @@
           <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
         </div>
         <form id="missedForm" class="p-6 space-y-4">
-          <p class="text-xs text-slate-600">Provide a mandatory reason for marking the scheduled service (<strong>${escapeHtml(s.date)}</strong>) as Missed. A notification will be sent to the Vendor to propose a replacement date.</p>
+          <p class="text-xs text-slate-600">Provide a mandatory reason for marking the scheduled service (<strong>${escapeHtml(formatDisplayDate(s.date))}</strong>) as Missed. A notification will be sent to the Vendor to propose a replacement date.</p>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Reason for Missed Service *</label>
             <textarea id="missedReasonInput" required rows="3" placeholder="e.g., Technician did not arrive within the confirmed time slot." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea>
@@ -1328,8 +1360,10 @@
             ctx.fillStyle = '#ffffff';
             const fontSize = Math.max(13, Math.round(w * 0.022));
             ctx.font = `bold ${fontSize}px Inter, sans-serif`;
-            const nowStr = new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
-            ctx.fillText(`PestGuard 377 | ${label} | ${nowStr}`, 14, h - barH + Math.round(barH * 0.42));
+            const nowDt = new Date();
+            const nowDateStr = formatDisplayDate(formatDate(nowDt));
+            const nowTimeStr = nowDt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+            ctx.fillText(`PestGuard 377 | ${label} | ${nowDateStr} ${nowTimeStr}`, 14, h - barH + Math.round(barH * 0.42));
             ctx.fillStyle = '#34d399';
             ctx.font = `600 ${Math.max(11, fontSize - 2)}px monospace`;
             ctx.fillText(gpsText, 14, h - barH + Math.round(barH * 0.8));
@@ -1353,6 +1387,7 @@
       if (!s) return;
       let techDataUrl = null;
       let recordDataUrl = null;
+      let chemicalDataUrl = null;
 
       openModal(`
         <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
@@ -1363,18 +1398,59 @@
           <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-800">
             Photos are automatically compressed (~200–300 KB JPEG) and watermarked with current Date, Time & GPS Coordinates.
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50">
               <label class="block text-xs font-bold text-slate-800 mb-2">1. Technician Visited Photo *</label>
               <input type="file" id="techPhotoInput" accept="image/*" capture="environment" required class="block w-full text-xs text-slate-600 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700" />
-              <img id="techPreview" class="hidden mt-3 w-full h-36 object-cover rounded-lg border border-slate-300" />
+              <img id="techPreview" class="hidden mt-3 w-full h-32 object-cover rounded-lg border border-slate-300" />
             </div>
             <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50">
               <label class="block text-xs font-bold text-slate-800 mb-2">2. Service Record Photo *</label>
               <input type="file" id="recordPhotoInput" accept="image/*" capture="environment" required class="block w-full text-xs text-slate-600 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700" />
-              <img id="recordPreview" class="hidden mt-3 w-full h-36 object-cover rounded-lg border border-slate-300" />
+              <img id="recordPreview" class="hidden mt-3 w-full h-32 object-cover rounded-lg border border-slate-300" />
+            </div>
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50">
+              <label class="block text-xs font-bold text-slate-800 mb-2">3. Chemical Photo *</label>
+              <input type="file" id="chemicalPhotoInput" accept="image/*" capture="environment" required class="block w-full text-xs text-slate-600 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700" />
+              <img id="chemicalPreview" class="hidden mt-3 w-full h-32 object-cover rounded-lg border border-slate-300" />
             </div>
           </div>
+
+          <!-- Treatment Checkboxes (Single or Multiple) -->
+          <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50">
+            <label class="block text-xs font-bold text-slate-800 mb-2">Treatment Done (Mark Tick — Single or Multiple) *</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${TREATMENT_OPTIONS.map(opt => `
+                <label class="flex items-center gap-2 text-xs text-slate-700 bg-white px-3 py-2 rounded-lg border border-slate-200 cursor-pointer hover:border-indigo-300">
+                  <input type="checkbox" name="doneTreatments" value="${escapeHtml(opt)}" class="rounded text-indigo-600" />
+                  <span class="font-medium">${escapeHtml(opt)}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- 3 Blank Spaces for Manually Entering Chemical Used Name -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Chemical Used Name (Enter up to 3)</label>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <input type="text" id="chemName1" value="" placeholder="Chemical name 1" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm placeholder:text-slate-400" />
+              <input type="text" id="chemName2" value="" placeholder="Chemical name 2" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm placeholder:text-slate-400" />
+              <input type="text" id="chemName3" value="" placeholder="Chemical name 3" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm placeholder:text-slate-400" />
+            </div>
+          </div>
+
+          <!-- Rodent Glue Pad & CMT Pad Qty in Nos. -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Rodent glue pad (Qty in Nos.)</label>
+              <input type="number" min="0" id="rodentGluePadQty" value="" placeholder="Enter qty in Nos." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm placeholder:text-slate-400" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">CMT pad (Qty in Nos.)</label>
+              <input type="number" min="0" id="cmtPadQty" value="" placeholder="Enter qty in Nos." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm placeholder:text-slate-400" />
+            </div>
+          </div>
+
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Completion Remarks</label>
             <input type="text" id="doneNotes" value="" placeholder="e.g., Chemicals applied as per SOP" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm placeholder:text-slate-400" />
@@ -1384,7 +1460,7 @@
             <button type="submit" id="submitDoneBtn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">Mark Service Done</button>
           </div>
         </form>
-      `);
+      `, 'max-w-3xl');
 
       document.getElementById('techPhotoInput').onchange = async (e) => {
         const file = e.target.files[0];
@@ -1406,16 +1482,40 @@
         img.classList.remove('hidden');
       };
 
+      document.getElementById('chemicalPhotoInput').onchange = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        showToast('Stamping Date/Time & GPS on Chemical Photo...', 'info');
+        chemicalDataUrl = await processCameraPhoto(file, 'Chemical Used');
+        const img = document.getElementById('chemicalPreview');
+        img.src = chemicalDataUrl;
+        img.classList.remove('hidden');
+      };
+
       document.getElementById('doneForm').onsubmit = (e) => {
         e.preventDefault();
-        if (!techDataUrl || !recordDataUrl) {
-          showToast('Both Technician Visited Photo and Service Record Photo are mandatory.', 'error');
+        if (!techDataUrl || !recordDataUrl || !chemicalDataUrl) {
+          showToast('Technician Visited Photo, Service Record Photo, and Chemical Photo are all mandatory.', 'error');
           return;
         }
+        const selectedTreatments = Array.from(document.querySelectorAll('input[name="doneTreatments"]:checked')).map(el => el.value);
+        if (selectedTreatments.length === 0) {
+          showToast('Please tick at least one treatment option.', 'error');
+          return;
+        }
+        const chemicalsUsed = ['chemName1', 'chemName2', 'chemName3']
+          .map(cid => document.getElementById(cid).value.trim())
+          .filter(Boolean);
+
         s.status = 'Done';
         s.completionDate = formatDate(new Date());
         s.techPhoto = techDataUrl;
         s.recordPhoto = recordDataUrl;
+        s.chemicalPhoto = chemicalDataUrl;
+        s.treatments = selectedTreatments;
+        s.chemicalsUsed = chemicalsUsed;
+        s.rodentGluePadQty = document.getElementById('rodentGluePadQty').value.trim();
+        s.cmtPadQty = document.getElementById('cmtPadQty').value.trim();
         s.notes = document.getElementById('doneNotes').value.trim();
         saveState();
         closeModal();
@@ -1430,10 +1530,10 @@
       if (!s) return;
       openModal(`
         <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-          <h3 class="font-bold text-slate-900">Stamped Service Proof (${escapeHtml(s.completionDate || s.date)})</h3>
+          <h3 class="font-bold text-slate-900">Stamped Service Proof (${escapeHtml(formatDisplayDate(s.completionDate || s.date))})</h3>
           <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
         </div>
-        <div class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4 overflow-y-auto">
+        <div class="p-6 grid grid-cols-1 sm:grid-cols-3 gap-4 overflow-y-auto">
           <div>
             <div class="text-xs font-bold text-slate-700 mb-2">Technician Visited Photo</div>
             ${s.techPhoto ? `<img src="${s.techPhoto}" class="w-full rounded-xl border border-slate-200" />` : '<div class="p-8 bg-slate-100 rounded-xl text-center text-xs text-slate-400">No photo</div>'}
@@ -1442,8 +1542,12 @@
             <div class="text-xs font-bold text-slate-700 mb-2">Service Record Photo</div>
             ${s.recordPhoto ? `<img src="${s.recordPhoto}" class="w-full rounded-xl border border-slate-200" />` : '<div class="p-8 bg-slate-100 rounded-xl text-center text-xs text-slate-400">No photo</div>'}
           </div>
+          <div>
+            <div class="text-xs font-bold text-slate-700 mb-2">Chemical Photo</div>
+            ${s.chemicalPhoto ? `<img src="${s.chemicalPhoto}" class="w-full rounded-xl border border-slate-200" />` : '<div class="p-8 bg-slate-100 rounded-xl text-center text-xs text-slate-400">No photo</div>'}
+          </div>
         </div>
-      `, 'max-w-3xl');
+      `, 'max-w-4xl');
     };
 
     // ==================== 3. ISSUES TRACKER VIEW ====================
@@ -1509,9 +1613,9 @@
                     <p class="text-sm text-slate-700">${escapeHtml(i.description)}</p>
                     <div class="text-xs text-slate-500 flex flex-wrap gap-x-4 gap-y-1 pt-1">
                       <span>Vendor: <strong>${escapeHtml(vendor ? vendor.name : '—')}</strong></span>
-                      <span>Raised: <strong class="font-mono">${escapeHtml(i.createdAt)}</strong> (${age}d ago)</span>
+                      <span>Raised: <strong class="font-mono">${escapeHtml(formatDisplayDate(i.createdAt))}</strong> (${age}d ago)</span>
                       ${i.submittedBy ? `<span>By: <strong>${escapeHtml(i.submittedBy)}</strong></span>` : ''}
-                      ${i.closedAt ? `<span class="text-emerald-700">Closed: <strong class="font-mono">${escapeHtml(i.closedAt)}</strong></span>` : ''}
+                      ${i.closedAt ? `<span class="text-emerald-700">Closed: <strong class="font-mono">${escapeHtml(formatDisplayDate(i.closedAt))}</strong></span>` : ''}
                     </div>
                     ${i.resolution ? `<div class="mt-2 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900"><strong>Resolution:</strong> ${escapeHtml(i.resolution)}</div>` : ''}
                   </div>
@@ -1779,8 +1883,8 @@
                     <p class="text-sm text-slate-700">${escapeHtml(a.findings)}</p>
                     <div class="text-xs text-slate-500 flex flex-wrap gap-x-4 gap-y-1 pt-1">
                       <span>Auditor (Vendor): <strong>${escapeHtml(vendor ? vendor.name : '—')}</strong></span>
-                      <span>Posted: <strong class="font-mono">${escapeHtml(a.createdAt)}</strong> (${age}d ago)</span>
-                      ${a.closedAt ? `<span class="text-emerald-700">Closed: <strong class="font-mono">${escapeHtml(a.closedAt)}</strong></span>` : ''}
+                      <span>Posted: <strong class="font-mono">${escapeHtml(formatDisplayDate(a.createdAt))}</strong> (${age}d ago)</span>
+                      ${a.closedAt ? `<span class="text-emerald-700">Closed: <strong class="font-mono">${escapeHtml(formatDisplayDate(a.closedAt))}</strong></span>` : ''}
                     </div>
                     ${a.correctiveAction ? `<div class="mt-2 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900"><strong>Corrective Action:</strong> ${escapeHtml(a.correctiveAction)}</div>` : ''}
                   </div>
@@ -1973,46 +2077,94 @@
       `, 'max-w-3xl');
     };
 
-    // ==================== 5. MONTHLY EMAIL REPORT CENTER ====================
-    function buildUnitReportRows(units, monthStr) {
-      return units.map(u => {
-        const rms = (u.rmIds || []).map(id => getUserById(id)).filter(Boolean).map(r => r.name).join('; ') || 'Unassigned';
-        const schs = state.schedules.filter(s => s.unitId === u.id && s.month === monthStr);
-        const auds = state.audits.filter(a => a.unitId === u.id && (a.createdAt.startsWith(monthStr) || a.status === 'Open'));
-        const isss = state.issues.filter(i => i.unitId === u.id && (i.createdAt.startsWith(monthStr) || i.status === 'Open'));
-
-        const scheduledDates = schs.map(s => s.date).join(', ') || 'None';
-        const doneSch = schs.filter(s => s.status === 'Done');
-        const missedSch = schs.filter(s => s.status === 'Missed');
-        const serviceStatus = schs.length === 0 ? 'No Schedule' : `${doneSch.length} Done / ${missedSch.length} Missed (${schs.length} Total)`;
-        const completionDate = doneSch.map(s => s.completionDate).filter(Boolean).join(', ') || '—';
-
-        const latestAud = auds[0] || null;
-        const latestIss = isss[0] || null;
-
-        return {
-          unitName: u.name,
-          region: u.region || '—',
-          assignedRMs: rms,
-          scheduledDates,
-          serviceStatus,
-          completionDate,
-          auditPostedDate: latestAud ? latestAud.createdAt : '—',
-          auditStatus: latestAud ? latestAud.status : 'None',
-          auditClosureDate: latestAud && latestAud.closedAt ? latestAud.closedAt : '—',
-          issueRaisedDate: latestIss ? latestIss.createdAt : '—',
-          issueStatus: latestIss ? latestIss.status : 'None',
-          issueClosureDate: latestIss && latestIss.closedAt ? latestIss.closedAt : '—',
-          _metrics: {
-            done: doneSch.length,
-            missed: missedSch.length,
-            auditsPosted: auds.length,
-            auditsClosed: auds.filter(a => a.status === 'Closed').length,
-            issuesRaised: isss.length,
-            issuesClosed: isss.filter(i => i.status === 'Closed').length
-          }
-        };
+    // ==================== 5. REPORT DOWNLOAD CENTER ====================
+    function getQuarterOptions() {
+      const years = [2025, 2026, 2027, 2028];
+      const quarters = [
+        { q: 'Q1', label: 'Jan', endLabel: 'Mar', startM: '01', endM: '03', endDay: '31' },
+        { q: 'Q2', label: 'Apr', endLabel: 'Jun', startM: '04', endM: '06', endDay: '30' },
+        { q: 'Q3', label: 'Jul', endLabel: 'Sep', startM: '07', endM: '09', endDay: '30' },
+        { q: 'Q4', label: 'Oct', endLabel: 'Dec', startM: '10', endM: '12', endDay: '31' }
+      ];
+      const opts = [];
+      years.forEach(yr => {
+        const shortYr = String(yr).slice(-2);
+        quarters.forEach(item => {
+          opts.push({
+            value: `${yr}-${item.q}`,
+            label: `${item.label}'${shortYr} - ${item.endLabel}'${shortYr}`,
+            start: `${yr}-${item.startM}-01`,
+            end: `${yr}-${item.endM}-${item.endDay}`
+          });
+        });
       });
+      return opts;
+    }
+
+    function getReportDateBounds() {
+      const pt = reportState.periodType;
+      if (pt === 'date') {
+        return { start: reportState.singleDate, end: reportState.singleDate, tag: formatDisplayDate(reportState.singleDate) };
+      }
+      if (pt === 'range') {
+        const s = reportState.fromDate || '2000-01-01';
+        const e = reportState.toDate || '2099-12-31';
+        return { start: s, end: e, tag: `${formatDisplayDate(s)}_to_${formatDisplayDate(e)}` };
+      }
+      if (pt === 'monthly') {
+        const [y, m] = (reportState.month || getCurrentMonth()).split('-');
+        const lastDay = new Date(Number(y), Number(m), 0).getDate();
+        return { start: `${y}-${m}-01`, end: `${y}-${m}-${String(lastDay).padStart(2, '0')}`, tag: `${m}-${y}` };
+      }
+      if (pt === 'quarterly') {
+        const qOpt = getQuarterOptions().find(o => o.value === reportState.quarter) || getQuarterOptions()[0];
+        return { start: qOpt.start, end: qOpt.end, tag: qOpt.label.replace(/[^a-zA-Z0-9]/g, '_') };
+      }
+      const yr = reportState.year || String(new Date().getFullYear());
+      return { start: `${yr}-01-01`, end: `${yr}-12-31`, tag: yr };
+    }
+
+    function isDateInBounds(dateStr, bounds) {
+      if (!dateStr) return false;
+      return dateStr >= bounds.start && dateStr <= bounds.end;
+    }
+
+    function getFilteredReportUnits() {
+      const scopedUnits = getScopedUnits(currentUser);
+      const isRegionRole = [ROLES.PAN_INDIA, ROLES.ADMIN].includes(currentUser.role);
+      if (reportState.scopeMode === 'all') return scopedUnits;
+      if (isRegionRole) {
+        const selSet = new Set(reportState.selectedIds);
+        return scopedUnits.filter(u => selSet.has(u.region));
+      }
+      const selSet = new Set(reportState.selectedIds);
+      return scopedUnits.filter(u => selSet.has(u.id));
+    }
+
+    function getFilteredReportData() {
+      const units = getFilteredReportUnits();
+      const unitIdSet = new Set(units.map(u => u.id));
+      const bounds = getReportDateBounds();
+
+      const services = state.schedules.filter(s => {
+        if (!unitIdSet.has(s.unitId)) return false;
+        if (currentUser.role === ROLES.VENDOR && s.vendorId !== currentUser.id) return false;
+        return isDateInBounds(s.date, bounds);
+      });
+
+      const issues = state.issues.filter(i => {
+        if (!unitIdSet.has(i.unitId)) return false;
+        if (currentUser.role === ROLES.VENDOR && i.vendorId !== currentUser.id) return false;
+        return isDateInBounds(i.createdAt, bounds);
+      });
+
+      const audits = state.audits.filter(a => {
+        if (!unitIdSet.has(a.unitId)) return false;
+        if (currentUser.role === ROLES.VENDOR && a.vendorId !== currentUser.id) return false;
+        return isDateInBounds(a.createdAt, bounds);
+      });
+
+      return { units, services, issues, audits, bounds };
     }
 
     function downloadCSV(filename, headers, rows) {
@@ -2030,262 +2182,420 @@
       showToast(`Downloaded ${filename}`);
     }
 
-    window.exportMonthlyCSV = function(recipientId = 'panindia') {
-      let units = [];
-      let prefix = 'PanIndia_Master';
-      if (recipientId === 'panindia') {
-        units = state.users.filter(u => u.role === ROLES.UNIT);
-      } else {
-        const rm = getUserById(recipientId);
-        units = state.users.filter(u => u.role === ROLES.UNIT && (u.rmIds || []).includes(recipientId));
-        prefix = rm ? `RM_${rm.name.replace(/[^a-zA-Z0-9]/g, '_')}` : 'RM_Report';
+    window.downloadFilteredReport = function() {
+      if (reportState.scopeMode === 'selected' && reportState.selectedIds.length === 0) {
+        const isRegionRole = [ROLES.PAN_INDIA, ROLES.ADMIN].includes(currentUser.role);
+        showToast(`Please select at least one ${isRegionRole ? 'region' : 'unit'} to download.`, 'error');
+        return;
       }
-      const rows = buildUnitReportRows(units, reportMonth);
-      const headers = [
-        'Unit Name', 'Region', 'Assigned RMs', 'Scheduled Dates', 'Service Status', 'Completion Date',
-        'Audit Posted Date', 'Audit Status', 'Audit Closure Date', 'Issue Raised Date', 'Issue Status', 'Issue Closure Date'
-      ];
-      const data = rows.map(r => [
-        r.unitName, r.region, r.assignedRMs, r.scheduledDates, r.serviceStatus, r.completionDate,
-        r.auditPostedDate, r.auditStatus, r.auditClosureDate, r.issueRaisedDate, r.issueStatus, r.issueClosureDate
-      ]);
-      downloadCSV(`${prefix}_${reportMonth}.csv`, headers, data);
-    };
+      const { services, issues, audits, bounds } = getFilteredReportData();
+      const roleTag = currentUser.role.replace(/[^a-zA-Z0-9]/g, '_');
 
-    window.exportMissedServicesCSV = function() {
-      const units = getScopedUnits();
-      const unitIds = new Set(units.map(u => u.id));
-      const missed = state.schedules.filter(s => unitIds.has(s.unitId) && s.month === reportMonth && s.status === 'Missed');
-      const headers = ['Unit Name', 'Region', 'Vendor', 'Missed Date', 'Missed Reason'];
-      const data = missed.map(s => {
+      if (reportState.type === 'service') {
+        const headers = ['Unit Name', 'Region', 'Assigned RMs', 'Vendor', 'Scheduled Date', 'Status', 'Completion Date', 'Treatments', 'Chemicals Used', 'Rodent Glue Pad (Nos.)', 'CMT Pad (Nos.)', 'Denial / Rejection Reason', 'Missed Reason', 'Notes', 'Photos Attached'];
+        const rows = services.map(s => {
+          const u = getUserById(s.unitId);
+          const v = getUserById(s.vendorId);
+          const rms = u ? (u.rmIds || []).map(id => getUserById(id)).filter(Boolean).map(r => r.name).join('; ') : '';
+          const photoTags = [s.techPhoto ? 'Technician' : '', s.recordPhoto ? 'Service Record' : '', s.chemicalPhoto ? 'Chemical' : ''].filter(Boolean).join(', ') || 'None';
+          return [
+            u ? u.name : '', u ? u.region : '', rms, v ? v.name : '',
+            formatDisplayDate(s.date), s.status, s.completionDate ? formatDisplayDate(s.completionDate) : '—',
+            (s.treatments || []).join('; '), (s.chemicalsUsed || []).join('; '), s.rodentGluePadQty || '', s.cmtPadQty || '',
+            s.denialReason || '', s.missedReason || '', s.notes || '', photoTags
+          ];
+        });
+        downloadCSV(`Service_Report_${roleTag}_${bounds.tag}.csv`, headers, rows);
+        return;
+      }
+
+      if (reportState.type === 'issue') {
+        const headers = ['Unit Name', 'Region', 'Vendor', 'Area', 'Pest Type', 'Description', 'Raised Date', 'Status', 'Closed Date', 'Resolution', 'Submitted By', 'Photos Attached'];
+        const rows = issues.map(i => {
+          const u = getUserById(i.unitId);
+          const v = getUserById(i.vendorId);
+          const photoTags = [i.photo ? 'Submitted Photo' : '', i.closurePhoto ? 'Closure Photo' : ''].filter(Boolean).join(', ') || 'None';
+          return [
+            u ? u.name : '', u ? u.region : '', v ? v.name : '', i.area, i.pestType,
+            i.description, formatDisplayDate(i.createdAt), i.status,
+            i.closedAt ? formatDisplayDate(i.closedAt) : '—', i.resolution || '', i.submittedBy || '', photoTags
+          ];
+        });
+        downloadCSV(`Issue_Report_${roleTag}_${bounds.tag}.csv`, headers, rows);
+        return;
+      }
+
+      if (reportState.type === 'audit') {
+        const headers = ['Unit Name', 'Region', 'Vendor', 'Area', 'Pest / Risk Category', 'Audit Findings', 'Posted Date', 'Status', 'Closed Date', 'Corrective Action', 'Photos Attached'];
+        const rows = audits.map(a => {
+          const u = getUserById(a.unitId);
+          const v = getUserById(a.vendorId);
+          const photoTags = [a.photo ? 'Audit Photo' : '', a.closurePhoto ? 'Closure Photo' : ''].filter(Boolean).join(', ') || 'None';
+          return [
+            u ? u.name : '', u ? u.region : '', v ? v.name : '', a.area, a.pestType,
+            a.findings, formatDisplayDate(a.createdAt), a.status,
+            a.closedAt ? formatDisplayDate(a.closedAt) : '—', a.correctiveAction || '', photoTags
+          ];
+        });
+        downloadCSV(`Audit_Report_${roleTag}_${bounds.tag}.csv`, headers, rows);
+        return;
+      }
+
+      // All report (Service + Issue + Audit)
+      const headers = ['Record Type', 'Unit Name', 'Region', 'Vendor', 'Date', 'Status', 'Closure / Completion Date', 'Area', 'Pest Type', 'Details / Remarks', 'Photos Attached'];
+      const rows = [];
+      services.forEach(s => {
         const u = getUserById(s.unitId);
         const v = getUserById(s.vendorId);
-        return [u ? u.name : '', u ? u.region : '', v ? v.name : '', s.date, s.missedReason || s.notes || ''];
+        const detail = [
+          (s.treatments && s.treatments.length) ? `Treatments: ${s.treatments.join(', ')}` : '',
+          (s.chemicalsUsed && s.chemicalsUsed.length) ? `Chemicals: ${s.chemicalsUsed.join(', ')}` : '',
+          s.rodentGluePadQty ? `Rodent glue pad: ${s.rodentGluePadQty} Nos.` : '',
+          s.cmtPadQty ? `CMT pad: ${s.cmtPadQty} Nos.` : '',
+          s.notes,
+          s.denialReason ? `Rejected/Denied: ${s.denialReason}` : '',
+          s.missedReason ? `Missed: ${s.missedReason}` : ''
+        ].filter(Boolean).join(' | ');
+        const photoTags = [s.techPhoto ? 'Technician' : '', s.recordPhoto ? 'Service Record' : '', s.chemicalPhoto ? 'Chemical' : ''].filter(Boolean).join(', ') || 'None';
+        rows.push(['Service', u ? u.name : '', u ? u.region : '', v ? v.name : '', formatDisplayDate(s.date), s.status, s.completionDate ? formatDisplayDate(s.completionDate) : '—', '—', '—', detail, photoTags]);
       });
-      downloadCSV(`Missed_Services_${reportMonth}.csv`, headers, data);
+      issues.forEach(i => {
+        const u = getUserById(i.unitId);
+        const v = getUserById(i.vendorId);
+        const detail = [i.description, i.resolution ? `Resolution: ${i.resolution}` : ''].filter(Boolean).join(' | ');
+        const photoTags = [i.photo ? 'Submitted Photo' : '', i.closurePhoto ? 'Closure Photo' : ''].filter(Boolean).join(', ') || 'None';
+        rows.push(['Issue', u ? u.name : '', u ? u.region : '', v ? v.name : '', formatDisplayDate(i.createdAt), i.status, i.closedAt ? formatDisplayDate(i.closedAt) : '—', i.area, i.pestType, detail, photoTags]);
+      });
+      audits.forEach(a => {
+        const u = getUserById(a.unitId);
+        const v = getUserById(a.vendorId);
+        const detail = [a.findings, a.correctiveAction ? `Unit Closure Action: ${a.correctiveAction}` : ''].filter(Boolean).join(' | ');
+        const photoTags = [a.photo ? 'Audit Photo' : '', a.closurePhoto ? 'Closure Photo' : ''].filter(Boolean).join(', ') || 'None';
+        rows.push(['Audit', u ? u.name : '', u ? u.region : '', v ? v.name : '', formatDisplayDate(a.createdAt), a.status, a.closedAt ? formatDisplayDate(a.closedAt) : '—', a.area, a.pestType, detail, photoTags]);
+      });
+      downloadCSV(`All_Report_${roleTag}_${bounds.tag}.csv`, headers, rows);
     };
 
-    window.previewRecipientEmail = function(recipientId) {
-      const rec = getUserById(recipientId);
-      if (!rec) return;
-      const isPanIndia = rec.role === ROLES.PAN_INDIA;
-      const units = isPanIndia
-        ? state.users.filter(u => u.role === ROLES.UNIT)
-        : state.users.filter(u => u.role === ROLES.UNIT && (u.rmIds || []).includes(rec.id));
-      const rows = buildUnitReportRows(units, reportMonth);
+    window.downloadFilteredPhotoReport = function() {
+      if (reportState.scopeMode === 'selected' && reportState.selectedIds.length === 0) {
+        const isRegionRole = [ROLES.PAN_INDIA, ROLES.ADMIN].includes(currentUser.role);
+        showToast(`Please select at least one ${isRegionRole ? 'region' : 'unit'} to download.`, 'error');
+        return;
+      }
+      const { services, issues, audits, bounds } = getFilteredReportData();
+      const roleTag = currentUser.role.replace(/[^a-zA-Z0-9]/g, '_');
+      const imgCard = (label, src) => src
+        ? `<div class="photo-box"><div class="photo-label">${escapeHtml(label)}</div><img src="${src}" alt="${escapeHtml(label)}" /></div>`
+        : `<div class="photo-box empty"><div class="photo-label">${escapeHtml(label)}</div><span>No photo</span></div>`;
 
-      const totals = rows.reduce((acc, r) => {
-        acc.done += r._metrics.done;
-        acc.missed += r._metrics.missed;
-        acc.audPosted += r._metrics.auditsPosted;
-        acc.audClosed += r._metrics.auditsClosed;
-        acc.issRaised += r._metrics.issuesRaised;
-        acc.issClosed += r._metrics.issuesClosed;
-        return acc;
-      }, { done: 0, missed: 0, audPosted: 0, audClosed: 0, issRaised: 0, issClosed: 0 });
+      const showService = reportState.type === 'all' || reportState.type === 'service';
+      const showIssue = reportState.type === 'all' || reportState.type === 'issue';
+      const showAudit = reportState.type === 'all' || reportState.type === 'audit';
 
-      openModal(`
-        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-          <div>
-            <h3 class="font-bold text-slate-900 text-sm sm:text-base">Monthly Email Preview</h3>
-            <p class="text-xs text-slate-500">To: <span class="font-mono font-semibold text-indigo-700">${escapeHtml(rec.email)}</span> (${rec.role})</p>
-          </div>
-          <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
-        </div>
-        <div class="p-5 sm:p-6 overflow-y-auto space-y-5 text-sm">
-          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1 text-xs">
-            <div><span class="text-slate-500 font-semibold">Subject:</span> <strong>[PestGuard 377] End-of-Month Compliance Report (${reportMonth}) — ${isPanIndia ? 'All Regions (Pan-India)' : escapeHtml(rec.name)}</strong></div>
-            <div><span class="text-slate-500 font-semibold">Attachment:</span> <span class="font-mono text-emerald-700">${isPanIndia ? 'PanIndia_Master' : 'RM_Assigned_Units'}_${reportMonth}.csv</span></div>
-          </div>
-
-          <div class="grid grid-cols-3 gap-2.5 text-center">
-            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
-              <div class="text-[11px] font-semibold text-emerald-800">Services Done / Missed</div>
-              <div class="text-lg font-extrabold text-emerald-900 mt-0.5">${totals.done} <span class="text-rose-600">/ ${totals.missed}</span></div>
+      const serviceSection = showService ? `
+        <h2>1. Service Schedules (Done, Accepted, Proposed, Rejected/Denied & Missed) — ${services.length}</h2>
+        ${services.length === 0 ? '<p class="muted">No service records in selected range.</p>' : services.map(s => {
+          const u = getUserById(s.unitId);
+          const v = getUserById(s.vendorId);
+          return `
+            <div class="card">
+              <div class="card-head">
+                <strong>${escapeHtml(u ? u.name : 'Unknown')} (${escapeHtml(u ? u.region : '')})</strong>
+                <span class="badge">${escapeHtml(s.status)}</span>
+              </div>
+              <div class="meta">Vendor: <b>${escapeHtml(v ? v.name : '—')}</b> | Scheduled: <b>${escapeHtml(formatDisplayDate(s.date))}</b>${s.completionDate ? ` | Completed: <b>${escapeHtml(formatDisplayDate(s.completionDate))}</b>` : ''}</div>
+              ${(s.treatments && s.treatments.length) ? `<div class="meta"><b>Treatments:</b> ${escapeHtml(s.treatments.join(', '))}</div>` : ''}
+              ${(s.chemicalsUsed && s.chemicalsUsed.length) ? `<div class="meta"><b>Chemicals Used:</b> ${escapeHtml(s.chemicalsUsed.join(', '))}</div>` : ''}
+              ${(s.rodentGluePadQty || s.cmtPadQty) ? `<div class="meta"><b>Rodent Glue Pad:</b> ${escapeHtml(s.rodentGluePadQty || '0')} Nos. | <b>CMT Pad:</b> ${escapeHtml(s.cmtPadQty || '0')} Nos.</div>` : ''}
+              ${s.denialReason ? `<div class="meta warn"><b>Rejected / Denial Reason:</b> ${escapeHtml(s.denialReason)}</div>` : ''}
+              ${s.missedReason ? `<div class="meta danger"><b>Missed Reason:</b> ${escapeHtml(s.missedReason)}</div>` : ''}
+              ${s.notes ? `<div class="meta"><b>Remarks:</b> ${escapeHtml(s.notes)}</div>` : ''}
+              <div class="photos">
+                ${imgCard('Technician Visited Photo', s.techPhoto)}
+                ${imgCard('Service Record Photo', s.recordPhoto)}
+                ${imgCard('Chemical Photo', s.chemicalPhoto)}
+              </div>
             </div>
-            <div class="p-3 rounded-xl bg-sky-50 border border-sky-200">
-              <div class="text-[11px] font-semibold text-sky-800">Audits Posted / Closed</div>
-              <div class="text-lg font-extrabold text-sky-900 mt-0.5">${totals.audPosted} / ${totals.audClosed}</div>
-            </div>
-            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
-              <div class="text-[11px] font-semibold text-amber-800">Issues Raised / Closed</div>
-              <div class="text-lg font-extrabold text-amber-900 mt-0.5">${totals.issRaised} / ${totals.issClosed}</div>
-            </div>
-          </div>
+          `;
+        }).join('')}
+      ` : '';
 
-          <div class="overflow-x-auto border border-slate-200 rounded-xl">
-            <table class="w-full text-left text-xs">
-              <thead class="bg-slate-100 text-slate-600 uppercase">
-                <tr>
-                  <th class="px-3 py-2">Unit Name</th>
-                  <th class="px-3 py-2">Region</th>
-                  <th class="px-3 py-2">Assigned RMs</th>
-                  <th class="px-3 py-2">Scheduled Dates</th>
-                  <th class="px-3 py-2">Service Status</th>
-                  <th class="px-3 py-2">Completion Date</th>
-                  <th class="px-3 py-2">Audit Posted</th>
-                  <th class="px-3 py-2">Audit Status</th>
-                  <th class="px-3 py-2">Audit Closure</th>
-                  <th class="px-3 py-2">Issue Raised</th>
-                  <th class="px-3 py-2">Issue Status</th>
-                  <th class="px-3 py-2">Issue Closure</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                ${rows.map(r => `
-                  <tr>
-                    <td class="px-3 py-2 font-semibold whitespace-nowrap">${escapeHtml(r.unitName)}</td>
-                    <td class="px-3 py-2 whitespace-nowrap">${escapeHtml(r.region)}</td>
-                    <td class="px-3 py-2 whitespace-nowrap">${escapeHtml(r.assignedRMs)}</td>
-                    <td class="px-3 py-2 font-mono whitespace-nowrap">${escapeHtml(r.scheduledDates)}</td>
-                    <td class="px-3 py-2 whitespace-nowrap">${escapeHtml(r.serviceStatus)}</td>
-                    <td class="px-3 py-2 font-mono whitespace-nowrap">${escapeHtml(r.completionDate)}</td>
-                    <td class="px-3 py-2 font-mono whitespace-nowrap">${escapeHtml(r.auditPostedDate)}</td>
-                    <td class="px-3 py-2 whitespace-nowrap">${escapeHtml(r.auditStatus)}</td>
-                    <td class="px-3 py-2 font-mono whitespace-nowrap">${escapeHtml(r.auditClosureDate)}</td>
-                    <td class="px-3 py-2 font-mono whitespace-nowrap">${escapeHtml(r.issueRaisedDate)}</td>
-                    <td class="px-3 py-2 whitespace-nowrap">${escapeHtml(r.issueStatus)}</td>
-                    <td class="px-3 py-2 font-mono whitespace-nowrap">${escapeHtml(r.issueClosureDate)}</td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-          <div class="flex justify-end gap-2">
-            <button onclick="exportMonthlyCSV('${isPanIndia ? 'panindia' : rec.id}')" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">Download CSV Attachment</button>
-            <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Close</button>
-          </div>
-        </div>
-      `, 'max-w-5xl');
+      const issueSection = showIssue ? `
+        <h2>2. Issues Tracker (Submitted & Closed) — ${issues.length}</h2>
+        ${issues.length === 0 ? '<p class="muted">No issue records in selected range.</p>' : issues.map(i => {
+          const u = getUserById(i.unitId);
+          const v = getUserById(i.vendorId);
+          return `
+            <div class="card">
+              <div class="card-head">
+                <strong>${escapeHtml(u ? u.name : 'Unknown')} (${escapeHtml(u ? u.region : '')}) — ${escapeHtml(i.area)} / ${escapeHtml(i.pestType)}</strong>
+                <span class="badge">${escapeHtml(i.status)}</span>
+              </div>
+              <div class="meta">Vendor: <b>${escapeHtml(v ? v.name : '—')}</b> | Raised: <b>${escapeHtml(formatDisplayDate(i.createdAt))}</b>${i.closedAt ? ` | Closed: <b>${escapeHtml(formatDisplayDate(i.closedAt))}</b>` : ''} | By: <b>${escapeHtml(i.submittedBy || '—')}</b></div>
+              <div class="meta"><b>Description:</b> ${escapeHtml(i.description)}</div>
+              ${i.resolution ? `<div class="meta ok"><b>Resolution:</b> ${escapeHtml(i.resolution)}</div>` : ''}
+              <div class="photos">
+                ${imgCard('Submitted Issue Photo', i.photo)}
+                ${imgCard('Issue Closure Photo', i.closurePhoto)}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      ` : '';
+
+      const auditSection = showAudit ? `
+        <h2>3. Audits Tracker (Audit by Vendor & Audit Closure by Unit) — ${audits.length}</h2>
+        ${audits.length === 0 ? '<p class="muted">No audit records in selected range.</p>' : audits.map(a => {
+          const u = getUserById(a.unitId);
+          const v = getUserById(a.vendorId);
+          return `
+            <div class="card">
+              <div class="card-head">
+                <strong>${escapeHtml(u ? u.name : 'Unknown')} (${escapeHtml(u ? u.region : '')}) — ${escapeHtml(a.area)} / ${escapeHtml(a.pestType)}</strong>
+                <span class="badge">${escapeHtml(a.status)}</span>
+              </div>
+              <div class="meta">Auditor (Vendor): <b>${escapeHtml(v ? v.name : '—')}</b> | Posted: <b>${escapeHtml(formatDisplayDate(a.createdAt))}</b>${a.closedAt ? ` | Closed by Unit: <b>${escapeHtml(formatDisplayDate(a.closedAt))}</b>` : ''}</div>
+              <div class="meta"><b>Audit Findings:</b> ${escapeHtml(a.findings)}</div>
+              ${a.correctiveAction ? `<div class="meta ok"><b>Unit Closure Action:</b> ${escapeHtml(a.correctiveAction)}</div>` : ''}
+              <div class="photos">
+                ${imgCard('Vendor Audit Photo', a.photo)}
+                ${imgCard('Unit Audit Closure Photo', a.closurePhoto)}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      ` : '';
+
+      const reportHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>PestGuard 377 Report (${bounds.tag})</title>
+  <style>
+    body { font-family: Inter, system-ui, sans-serif; color: #0f172a; background: #f8fafc; margin: 0; padding: 24px; }
+    .header { background: #0f172a; color: #fff; padding: 20px 24px; border-radius: 16px; margin-bottom: 24px; }
+    .header h1 { margin: 0; font-size: 20px; }
+    .header p { margin: 6px 0 0; font-size: 12px; color: #cbd5e1; }
+    h2 { font-size: 16px; margin: 24px 0 12px; border-bottom: 2px solid #e2e8f0; padding-bottom: 6px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; margin-bottom: 14px; page-break-inside: avoid; }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+    .badge { background: #eef2ff; color: #3730a3; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .meta { font-size: 12px; color: #334155; margin: 4px 0; }
+    .warn { color: #9a3412; }
+    .danger { color: #9f1239; }
+    .ok { color: #065f46; }
+    .muted { font-size: 12px; color: #64748b; }
+    .photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
+    .photo-box { border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px; background: #f8fafc; }
+    .photo-box.empty { color: #94a3b8; font-size: 11px; text-align: center; padding: 18px 8px; }
+    .photo-label { font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 6px; }
+    .photo-box img { width: 100%; max-height: 240px; object-fit: contain; border-radius: 8px; display: block; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>PestGuard 377 — Compliance Report with Photos</h1>
+    <p>Generated by: ${escapeHtml(currentUser.name)} (${escapeHtml(currentUser.role)}) | Range: ${escapeHtml(formatDisplayDate(bounds.start))} to ${escapeHtml(formatDisplayDate(bounds.end))}</p>
+  </div>
+  ${serviceSection}
+  ${issueSection}
+  ${auditSection}
+</body>
+</html>`;
+
+      const blob = new Blob([reportHtml], { type: 'text/html;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Report_With_Photos_${roleTag}_${bounds.tag}.html`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Downloaded Report_With_Photos_${roleTag}_${bounds.tag}.html`);
+    };
+
+    window.toggleReportScopeSelection = function(val) {
+      const idx = reportState.selectedIds.indexOf(val);
+      if (idx >= 0) reportState.selectedIds.splice(idx, 1);
+      else reportState.selectedIds.push(val);
+      renderReports();
     };
 
     function renderReports() {
-      const panIndiaUsers = state.users.filter(u => u.role === ROLES.PAN_INDIA);
-      const rmUsers = state.users.filter(u => u.role === ROLES.RM);
+      const isRegionRole = [ROLES.PAN_INDIA, ROLES.ADMIN].includes(currentUser.role);
+      const scopedUnits = getScopedUnits(currentUser);
+      const availableRegions = Array.from(new Set(scopedUnits.map(u => u.region).filter(Boolean)));
+      const quarterOpts = getQuarterOptions();
+      const years = ['2025', '2026', '2027', '2028'];
 
-      const visiblePanIndia = currentUser.role === ROLES.ADMIN ? panIndiaUsers : (currentUser.role === ROLES.PAN_INDIA ? [currentUser] : []);
-      const visibleRMs = currentUser.role === ROLES.ADMIN ? rmUsers : (currentUser.role === ROLES.RM ? [currentUser] : []);
+      const { units, services, issues, audits, bounds } = getFilteredReportData();
 
-      const html = `
-        <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-200 mb-5 flex items-start gap-3">
-          <svg class="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"/></svg>
-          <div class="text-xs sm:text-sm text-indigo-950">
-            <span class="font-bold">End-of-Month Automated Email Policy (No Daily Emails):</span> No per-action daily alert emails are sent. On the 1st of every month, the system dispatches consolidated reports to all <strong>Pan-India IDs</strong> (All Regions) and scoped reports to each <strong>RM ID</strong> (Only their assigned units).
+      let periodInputHtml = '';
+      if (reportState.periodType === 'date') {
+        periodInputHtml = `
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Select Date</label>
+            <input type="date" id="repSingleDate" value="${reportState.singleDate}" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
           </div>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-2.5">
-            <label class="text-xs font-bold text-slate-600 uppercase">Report Month:</label>
-            <input type="month" id="reportMonthInput" value="${reportMonth}" class="px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold" />
-          </div>
-          <div class="flex flex-wrap gap-2">
-            ${currentUser.role !== ROLES.RM ? `<button onclick="exportMonthlyCSV('panindia')" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Pan-India Master Monthly CSV</button>` : ''}
-            ${currentUser.role === ROLES.RM ? `<button onclick="exportMonthlyCSV('${currentUser.id}')" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">RM-Specific Monthly CSV</button>` : ''}
-            <button onclick="exportMissedServicesCSV()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Missed Services CSV</button>
-            ${currentUser.role === ROLES.ADMIN ? `<button onclick="simulateMonthEndDispatch()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Simulate Month-End Email Dispatch</button>` : ''}
-          </div>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden mb-6">
-          <div class="px-5 py-4 border-b border-slate-200">
-            <h3 class="text-sm font-bold text-slate-900">Automated Monthly Recipient Routing (${visiblePanIndia.length + visibleRMs.length} Recipients)</h3>
-            <p class="text-xs text-slate-500">Preview the exact HTML summary email & CSV attachment for each Pan-India Head and Regional Manager</p>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
-              <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
-                <tr>
-                  <th class="px-5 py-3 font-semibold">Recipient Name & Email</th>
-                  <th class="px-5 py-3 font-semibold">Role</th>
-                  <th class="px-5 py-3 font-semibold">Report Scope</th>
-                  <th class="px-5 py-3 font-semibold text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                ${visiblePanIndia.map(p => `
-                  <tr class="hover:bg-slate-50/70">
-                    <td class="px-5 py-3.5">
-                      <div class="font-semibold text-slate-900">${escapeHtml(p.name)}</div>
-                      <div class="text-xs text-slate-500 font-mono">${escapeHtml(p.email)}</div>
-                    </td>
-                    <td class="px-5 py-3.5"><span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-purple-100 text-purple-800">Pan-India Head</span></td>
-                    <td class="px-5 py-3.5 text-xs font-semibold text-slate-700">All Regions (${state.users.filter(u => u.role === ROLES.UNIT).length} Units)</td>
-                    <td class="px-5 py-3.5 text-right space-x-1.5 whitespace-nowrap">
-                      <button onclick="previewRecipientEmail('${p.id}')" class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold">Preview Email</button>
-                      <button onclick="exportMonthlyCSV('panindia')" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-semibold">Download CSV</button>
-                    </td>
-                  </tr>
-                `).join('')}
-                ${visibleRMs.map(r => {
-                  const rmUnits = state.users.filter(u => u.role === ROLES.UNIT && (u.rmIds || []).includes(r.id));
-                  return `
-                    <tr class="hover:bg-slate-50/70">
-                      <td class="px-5 py-3.5">
-                        <div class="font-semibold text-slate-900">${escapeHtml(r.name)}</div>
-                        <div class="text-xs text-slate-500 font-mono">${escapeHtml(r.email)}</div>
-                      </td>
-                      <td class="px-5 py-3.5"><span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-800">Regional Manager</span></td>
-                      <td class="px-5 py-3.5 text-xs text-slate-700">
-                        <strong>${rmUnits.length} Assigned Unit(s):</strong> ${rmUnits.map(u => escapeHtml(u.name)).join(', ') || 'None'}
-                      </td>
-                      <td class="px-5 py-3.5 text-right space-x-1.5 whitespace-nowrap">
-                        <button onclick="previewRecipientEmail('${r.id}')" class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold">Preview Email</button>
-                        <button onclick="exportMonthlyCSV('${r.id}')" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-semibold">Download CSV</button>
-                      </td>
-                    </tr>
-                  `;
-                }).join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        ${currentUser.role === ROLES.ADMIN ? `
-          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
-            <h3 class="text-sm font-bold text-slate-900 mb-1">Backend Webhook / Cron Automation Config</h3>
-            <p class="text-xs text-slate-500 mb-4">Connect a Firebase Cloud Function, Supabase Edge Function, or Brevo/Resend webhook to trigger real automated emails on the 1st of every month.</p>
-            <form id="webhookForm" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
-              <div class="sm:col-span-2">
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Webhook Endpoint URL (POST)</label>
-                <input type="url" id="webhookUrl" value="${escapeHtml(state.webhookConfig.url || '')}" placeholder="https://your-project.supabase.co/functions/v1/monthly-pestguard-report" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono" />
-              </div>
-              <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Save Webhook Config</button>
-            </form>
-            <div class="mt-3 text-xs text-slate-500 flex flex-wrap gap-4">
-              <span>Cron Schedule: <strong class="font-mono text-slate-700">${escapeHtml(state.webhookConfig.cronSchedule)}</strong></span>
-              <span>Last Simulated Dispatch: <strong class="text-emerald-700">${state.webhookConfig.lastDispatched ? escapeHtml(state.webhookConfig.lastDispatched) : 'Never'}</strong></span>
+        `;
+      } else if (reportState.periodType === 'range') {
+        periodInputHtml = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">From Date</label>
+              <input type="date" id="repFromDate" value="${reportState.fromDate}" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">To Date</label>
+              <input type="date" id="repToDate" value="${reportState.toDate}" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
             </div>
           </div>
-        ` : ''}
+        `;
+      } else if (reportState.periodType === 'monthly') {
+        periodInputHtml = `
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Select Month</label>
+            <input type="month" id="repMonth" value="${reportState.month}" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold" />
+          </div>
+        `;
+      } else if (reportState.periodType === 'quarterly') {
+        periodInputHtml = `
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Select Quarter</label>
+            <select id="repQuarter" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold">
+              ${quarterOpts.map(q => `<option value="${q.value}" ${reportState.quarter === q.value ? 'selected' : ''}>${q.label}</option>`).join('')}
+            </select>
+          </div>
+        `;
+      } else {
+        periodInputHtml = `
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Select Year</label>
+            <select id="repYear" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold">
+              ${years.map(y => `<option value="${y}" ${reportState.year === y ? 'selected' : ''}>${y}</option>`).join('')}
+            </select>
+          </div>
+        `;
+      }
+
+      const scopeLabel = isRegionRole ? 'Region Selection' : 'Assigned Unit Selection';
+      const scopeItems = isRegionRole
+        ? availableRegions.map(r => ({ value: r, label: r }))
+        : scopedUnits.map(u => ({ value: u.id, label: `${u.name} (${u.region || ''})` }));
+
+      const html = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-5 mb-6">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Download Compliance Report</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Select report type, ${isRegionRole ? 'regions' : 'assigned units'}, and time period to download CSV or full Photo Report.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- Report Type Dropdown -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Report Type</label>
+              <select id="repType" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold">
+                <option value="all" ${reportState.type === 'all' ? 'selected' : ''}>All report (Service + Issue + Audit)</option>
+                <option value="service" ${reportState.type === 'service' ? 'selected' : ''}>Service</option>
+                <option value="issue" ${reportState.type === 'issue' ? 'selected' : ''}>Issue</option>
+                <option value="audit" ${reportState.type === 'audit' ? 'selected' : ''}>Audit</option>
+              </select>
+            </div>
+
+            <!-- Scope Dropdown -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">${scopeLabel}</label>
+              <select id="repScopeMode" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold">
+                <option value="all" ${reportState.scopeMode === 'all' ? 'selected' : ''}>${isRegionRole ? `All Regions (${availableRegions.length})` : `All Assigned Units (${scopedUnits.length})`}</option>
+                <option value="selected" ${reportState.scopeMode === 'selected' ? 'selected' : ''}>${isRegionRole ? 'Select Multiple Regions' : 'Select Multiple Units'}</option>
+              </select>
+            </div>
+
+            <!-- Time Period Dropdown -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Time Period</label>
+              <select id="repPeriodType" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold">
+                <option value="date" ${reportState.periodType === 'date' ? 'selected' : ''}>Date (Single Day)</option>
+                <option value="range" ${reportState.periodType === 'range' ? 'selected' : ''}>Date to Date</option>
+                <option value="monthly" ${reportState.periodType === 'monthly' ? 'selected' : ''}>Monthly</option>
+                <option value="quarterly" ${reportState.periodType === 'quarterly' ? 'selected' : ''}>Quarterly (e.g., Jan'27 - Mar'27)</option>
+                <option value="yearly" ${reportState.periodType === 'yearly' ? 'selected' : ''}>Yearly (e.g., 2026 / 2027)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Dynamic Period Input -->
+          <div class="max-w-xl">
+            ${periodInputHtml}
+          </div>
+
+          <!-- Multi-Select Box when "Select Multiple" is chosen -->
+          ${reportState.scopeMode === 'selected' ? `
+            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50">
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <span class="text-xs font-bold text-slate-700">Select ${isRegionRole ? 'Regions' : 'Assigned Units'} (${reportState.selectedIds.length} selected)</span>
+                <div class="flex gap-2">
+                  <button type="button" id="repSelectAllBtn" class="text-xs font-semibold text-indigo-600 hover:underline">Select All</button>
+                  <button type="button" id="repClearAllBtn" class="text-xs font-semibold text-slate-500 hover:underline">Clear</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-48 overflow-y-auto scrollbar-thin">
+                ${scopeItems.map(item => `
+                  <label class="flex items-center gap-2 text-xs text-slate-700 bg-white px-3 py-2 rounded-lg border border-slate-200 cursor-pointer hover:border-indigo-300">
+                    <input type="checkbox" value="${escapeHtml(item.value)}" ${reportState.selectedIds.includes(item.value) ? 'checked' : ''} onchange="toggleReportScopeSelection('${escapeHtml(item.value)}')" class="rounded text-indigo-600" />
+                    <span class="truncate font-medium">${escapeHtml(item.label)}</span>
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Summary & Download Buttons -->
+          <div class="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold">Range: ${escapeHtml(formatDisplayDate(bounds.start))} to ${escapeHtml(formatDisplayDate(bounds.end))}</span>
+              <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-semibold">Units: ${units.length}</span>
+              ${(reportState.type === 'all' || reportState.type === 'service') ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-semibold">Services: ${services.length}</span>` : ''}
+              ${(reportState.type === 'all' || reportState.type === 'issue') ? `<span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 font-semibold">Issues: ${issues.length}</span>` : ''}
+              ${(reportState.type === 'all' || reportState.type === 'audit') ? `<span class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 font-semibold">Audits: ${audits.length}</span>` : ''}
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="downloadFilteredReport()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+                Download CSV
+              </button>
+              <button onclick="downloadFilteredPhotoReport()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/></svg>
+                Download Report with Photos
+              </button>
+            </div>
+          </div>
+        </div>
       `;
 
       document.getElementById('mainContent').innerHTML = html;
 
-      document.getElementById('reportMonthInput').onchange = (e) => {
-        reportMonth = e.target.value;
-        renderReports();
-      };
+      document.getElementById('repType').onchange = (e) => { reportState.type = e.target.value; renderReports(); };
+      document.getElementById('repScopeMode').onchange = (e) => { reportState.scopeMode = e.target.value; renderReports(); };
+      document.getElementById('repPeriodType').onchange = (e) => { reportState.periodType = e.target.value; renderReports(); };
 
-      const wf = document.getElementById('webhookForm');
-      if (wf) {
-        wf.onsubmit = (e) => {
-          e.preventDefault();
-          state.webhookConfig.url = document.getElementById('webhookUrl').value.trim();
-          saveState();
-          showToast('Webhook configuration saved.');
-        };
-      }
+      const singleEl = document.getElementById('repSingleDate');
+      if (singleEl) singleEl.onchange = (e) => { reportState.singleDate = e.target.value; renderReports(); };
+      const fromEl = document.getElementById('repFromDate');
+      if (fromEl) fromEl.onchange = (e) => { reportState.fromDate = e.target.value; renderReports(); };
+      const toEl = document.getElementById('repToDate');
+      if (toEl) toEl.onchange = (e) => { reportState.toDate = e.target.value; renderReports(); };
+      const monthEl = document.getElementById('repMonth');
+      if (monthEl) monthEl.onchange = (e) => { reportState.month = e.target.value; renderReports(); };
+      const qEl = document.getElementById('repQuarter');
+      if (qEl) qEl.onchange = (e) => { reportState.quarter = e.target.value; renderReports(); };
+      const yEl = document.getElementById('repYear');
+      if (yEl) yEl.onchange = (e) => { reportState.year = e.target.value; renderReports(); };
+
+      const selAllBtn = document.getElementById('repSelectAllBtn');
+      if (selAllBtn) selAllBtn.onclick = () => { reportState.selectedIds = scopeItems.map(i => i.value); renderReports(); };
+      const clrAllBtn = document.getElementById('repClearAllBtn');
+      if (clrAllBtn) clrAllBtn.onclick = () => { reportState.selectedIds = []; renderReports(); };
     }
-
-    window.simulateMonthEndDispatch = function() {
-      const piCount = state.users.filter(u => u.role === ROLES.PAN_INDIA).length;
-      const rmCount = state.users.filter(u => u.role === ROLES.RM).length;
-      state.webhookConfig.lastDispatched = `${new Date().toLocaleString('en-IN')} (${piCount} Pan-India + ${rmCount} RM emails for ${reportMonth})`;
-      saveState();
-      renderReports();
-      showToast(`Simulated dispatch complete: ${piCount} Pan-India & ${rmCount} RM monthly emails queued!`);
-    };
 
     // ==================== 6. ADMIN & HIERARCHY VIEW ====================
     function renderAdmin() {
@@ -2553,7 +2863,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `PestGuard377_Backup_${formatDate(new Date())}.json`;
+      a.download = `PestGuard377_Backup_${formatDisplayDate(formatDate(new Date()))}.json`;
       a.click();
       URL.revokeObjectURL(url);
       showToast('JSON backup exported.');
