@@ -228,15 +228,14 @@
         menuItems: [
           { id: 'dashboard', label: 'Dashboard', title: 'Compliance Dashboard', subtitle: 'Real-time overview of your assigned units & compliance metrics', visible: true, custom: false, content: '' },
           { id: 'schedules', label: 'Service Schedules', title: 'Service Schedules', subtitle: 'Monthly pest control visits, rescheduling & camera-stamped proof', visible: true, custom: false, content: '' },
-          { id: 'issues', label: 'Issues Tracker', title: 'Issues Tracker', subtitle: 'Unit pest incidents, vendor resolutions & 30-day escalation', visible: true, custom: false, content: '' },
-          { id: 'audits', label: 'Audits Tracker', title: 'Audits Tracker', subtitle: 'Vendor compliance audits, corrective actions & 30-day escalation', visible: true, custom: false, content: '' },
+          { id: 'issues', label: 'Issues', title: 'Issues', subtitle: 'Unit pest incidents, vendor resolutions & 30-day escalation', visible: true, custom: false, content: '' },
+          { id: 'audits', label: 'Audit', title: 'Audit', subtitle: 'Vendor compliance audits, corrective actions & 30-day escalation', visible: true, custom: false, content: '' },
           { id: 'reports', label: 'Report', title: 'Report', subtitle: 'Download compliance reports by type, scope & time period', visible: true, custom: false, content: '' },
           { id: 'admin', label: 'Admin & Hierarchy', title: 'Admin & Hierarchy', subtitle: 'Manage Company Emails, Multi-RM Unit Mapping, Vendors & Backups', visible: true, custom: false, content: '' }
         ],
         buttons: {
           proposeSchedule: { label: 'Propose Service Dates (Max 4/mo)', visible: true },
           reportIssue: { label: '+ Report Pest Issue', visible: true },
-          rmReportIssue: { label: '+ Submit Issue (Select Assigned Unit)', visible: true },
           submitAudit: { label: '+ Submit Vendor Audit', visible: true },
           acceptSchedule: { label: 'Accept', visible: true },
           denySchedule: { label: 'Deny', visible: true },
@@ -244,7 +243,7 @@
           serviceDone: { label: 'Service Done', visible: true },
           notDone: { label: 'Service Missed', visible: true },
           resolveIssue: { label: 'Resolve & Close', visible: true },
-          closeAudit: { label: 'Record Closure', visible: true }
+          closeAudit: { label: 'Review & Close', visible: true }
         },
         areas: [...DEFAULT_AREAS],
         pestTypes: [...DEFAULT_PEST_TYPES],
@@ -444,6 +443,26 @@
     let editorDirty = false;
     let editorSubTab = 'menu';
 
+    // Keep saved menu order, visibility and custom text when updating the original labels.
+    function updateTrackerLabels(data) {
+      for (const config of [data.defaultUiConfig, ...Object.values(data.userUiConfigs || {})]) {
+        if (!config) continue;
+        for (const item of config.menuItems || []) {
+          if (item.custom) continue;
+          for (const field of ['label', 'title']) {
+            if (item.id === 'issues' && /^Issues? Tracker$/i.test(item[field])) item[field] = 'Issues';
+            if (item.id === 'audits' && /^Audits? Tracker$/i.test(item[field])) item[field] = 'Audit';
+          }
+        }
+        if (config.buttons) {
+          delete config.buttons.rmReportIssue;
+          const action = config.buttons.closeAudit;
+          if (action && /^Record (Closure|Closer)$/i.test(action.label)) action.label = 'Review & Close';
+        }
+      }
+      return data;
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -454,7 +473,7 @@
           if (!parsed.users.some(u => u.role === ROLES.ADMIN)) {
             parsed.users.unshift({ id: 'u_admin', email: 'superadmin.pg377@company.com', password: 'PG377@Admin#2026', name: 'System Admin', role: ROLES.ADMIN });
           }
-          return parsed;
+          return updateTrackerLabels(parsed);
         }
       } catch (e) { console.error('Failed to parse state', e); }
       const def = getDefaultState();
@@ -1556,6 +1575,123 @@
       `, 'max-w-4xl');
     };
 
+    // Escalation changes visibility for Pan-India heads. It never expires a closure action.
+    function canCloseTracker(audit, role = currentUser?.role) {
+      return role === ROLES.UNIT || role === ROLES.ADMIN || (!audit && role === ROLES.VENDOR);
+    }
+
+    function trackerSubmitter(row, audit) {
+      return row.submittedBy || getUserById(row.submittedById)?.name
+        || getUserById(audit ? row.vendorId : row.unitId)?.name || 'Not recorded';
+    }
+
+    function trackerCloser(row) {
+      if (row.status !== 'Closed') return '';
+      return row.closedBy || getUserById(row.closedById)?.name || 'Not recorded';
+    }
+
+    // Check the account and assignment again when saving, including after a tab change.
+    function saveTrackerRecord(key, owner, row, closure = null) {
+      const audit = key === 'audits';
+      if (!currentUser || owner !== currentUser.id || !['issues', 'audits'].includes(key)) return false;
+      if (!(closure ? closure.closurePhoto : row.photo)) return false;
+      try {
+        const latest = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        const actor = latest.users.find(u => u.id === owner && u.role === currentUser.role);
+        const unit = latest.users.find(u => u.id === row.unitId && u.role === ROLES.UNIT);
+        const vendor = latest.users.find(u => u.id === row.vendorId && u.role === ROLES.VENDOR);
+        const assigned = unit && vendor && (vendor.unitIds || []).includes(unit.id);
+        const allowed = closure
+          ? canCloseTracker(audit) && unit && (actor?.role === ROLES.ADMIN || actor === unit || (assigned && actor === vendor))
+          : assigned && actor === (audit ? vendor : unit);
+        if (!actor || !allowed) {
+          showToast('Please check the account and unit assignment before submitting.', 'error');
+          return false;
+        }
+        if (closure) {
+          const saved = latest[key].find(r => r.id === row.id);
+          if (!saved || saved.status !== 'Open' || saved.unitId !== row.unitId || saved.vendorId !== row.vendorId) {
+            showToast('This record has changed. Refresh to view its current status.', 'error');
+            return false;
+          }
+          Object.assign(saved, closure, { status: 'Closed', closedAt: formatDate(new Date()),
+            closedBy: actor.name, closedById: actor.id, closedByRole: actor.role });
+        } else {
+          latest[key].unshift({ ...row, submittedBy: actor.name, submittedById: actor.id, submittedByRole: actor.role });
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(latest));
+        state[key] = latest[key];
+        return true;
+      } catch (err) {
+        showToast('Could not save this record. Check browser storage and try again.', 'error');
+        return false;
+      }
+    }
+
+    // Only the most recently selected photo may be used after stamping completes.
+    function requiredTrackerPhoto(field, label, message) {
+      const input = document.getElementById(field + 'Input');
+      const preview = document.getElementById(field + 'Preview');
+      let ready = null;
+      input.onchange = async () => {
+        const file = input.files[0];
+        ready = null;
+        preview.classList.add('hidden');
+        preview.removeAttribute('src');
+        if (!file) return;
+        showToast(message, 'info');
+        try {
+          const data = await processCameraPhoto(file, label);
+          if (!input.isConnected || file !== input.files[0]) return;
+          if (!data.startsWith('data:image/jpeg;base64,')) throw Error();
+          preview.src = data;
+          preview.classList.remove('hidden');
+          ready = { file, data };
+        } catch (err) {
+          if (!input.isConnected || file !== input.files[0]) return;
+          input.value = '';
+          showToast('Unable to stamp this photo. Please take a new photo.', 'error');
+        }
+      };
+      return () => ready && ready.file === input.files[0] ? ready.data : null;
+    }
+
+    function trackerDetails(row, audit) {
+      const unit = getUserById(row.unitId);
+      const vendor = getUserById(row.vendorId);
+      const fields = [
+        ['Unit', unit?.name || '—'], ['Vendor', vendor?.name || '—'],
+        ['Area', row.area], ['Pest type', row.pestType],
+        [audit ? 'Posted' : 'Raised', formatDisplayDate(row.createdAt)],
+        ['Submitted by', trackerSubmitter(row, audit)],
+        [audit ? 'Audit findings & recommendations' : 'Issue description', audit ? row.findings : row.description],
+        ['Closed', row.closedAt && formatDisplayDate(row.closedAt)], ['Close by', trackerCloser(row)],
+        [audit ? 'Corrective action' : 'Resolution', audit ? row.correctiveAction : row.resolution]
+      ];
+      return `<div class="space-y-2 text-sm text-slate-700 break-words">
+        <div class="flex items-center justify-between gap-3">
+          <span class="font-bold text-slate-900">${escapeHtml(unit?.region || '—')}</span>
+          <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${row.status === 'Open'
+            ? (audit ? 'bg-sky-100 text-sky-800' : 'bg-amber-100 text-amber-800')
+            : 'bg-emerald-100 text-emerald-800'}">${escapeHtml(row.status)}</span>
+        </div>
+        ${fields.filter(([,value]) => value).map(([label,value]) =>
+          `<p class="whitespace-pre-wrap"><strong>${escapeHtml(label)}:</strong> ${escapeHtml(value)}</p>`).join('')}
+      </div>`;
+    }
+
+    window.viewIssue = function(id) {
+      const i = getScopedIssues().find(row => row.id === id);
+      if (!i) return;
+      openModal(`
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+          <h3 class="font-bold text-slate-900">Issue Details</h3>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+        </div>
+        <div class="p-6 overflow-y-auto">${trackerDetails(i, false)}</div>
+      `);
+    };
+
     // ==================== 3. ISSUES TRACKER VIEW ====================
     function renderIssues() {
       const all = getScopedIssues(currentUser, true);
@@ -1566,12 +1702,10 @@
         return true;
       });
 
-      const canCreate = [ROLES.UNIT, ROLES.RM, ROLES.ADMIN].includes(currentUser.role);
-      const canClose = [ROLES.VENDOR, ROLES.UNIT, ROLES.ADMIN].includes(currentUser.role);
+      const canCreate = currentUser.role === ROLES.UNIT;
+      const canClose = canCloseTracker(false);
 
-      const btnCreate = currentUser.role === ROLES.RM
-        ? getBtnCfg('rmReportIssue', '+ Submit Issue (Select Assigned Unit)')
-        : getBtnCfg('reportIssue', '+ Report Pest Issue');
+      const btnCreate = getBtnCfg('reportIssue', '+ Report Pest Issue');
       const btnResolve = getBtnCfg('resolveIssue', 'Resolve & Close');
 
       let html = '';
@@ -1605,11 +1739,10 @@
             const vendor = getUserById(i.vendorId);
             const age = calcAgeDays(i.createdAt);
             const isEscalated = i.status === 'Open' && age > 30;
-            const hasPhotos = Boolean(i.photo || i.closurePhoto);
             return `
               <div class="bg-white rounded-2xl border ${isEscalated ? 'border-rose-300 ring-1 ring-rose-200' : 'border-slate-200'} p-4 sm:p-5 shadow-xs">
-                <div class="flex flex-wrap items-start justify-between gap-3">
-                  <div class="space-y-1">
+                <div class="space-y-3">
+                  <div class="space-y-1 min-w-0 break-words">
                     <div class="flex flex-wrap items-center gap-2">
                       <span class="font-bold text-slate-900 text-sm">${escapeHtml(unit ? unit.name : 'Unknown Unit')}</span>
                       <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700">${escapeHtml(i.area)}</span>
@@ -1625,10 +1758,13 @@
                     </div>
                     ${i.resolution ? `<div class="mt-2 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900"><strong>Resolution:</strong> ${escapeHtml(i.resolution)}</div>` : ''}
                   </div>
-                  <div class="flex items-center gap-2 shrink-0 flex-wrap">
-                    ${hasPhotos ? `<button onclick="viewIssuePhotos('${i.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold">View Photos</button>` : ''}
-                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${i.status === 'Open' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${i.status}</span>
-                    ${canClose && i.status === 'Open' && btnResolve.visible ? `<button onclick="openResolveIssueModal('${i.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">${escapeHtml(btnResolve.label)}</button>` : ''}
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0 flex-wrap">
+                      <button data-id="${escapeHtml(i.id)}" onclick="viewIssue(this.dataset.id)" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold">View</button>
+                      ${canClose && i.status === 'Open' && btnResolve.visible ? `<button data-id="${escapeHtml(i.id)}" onclick="openResolveIssueModal(this.dataset.id)" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">${escapeHtml(btnResolve.label)}</button>` : ''}
+                      <button data-id="${escapeHtml(i.id)}" onclick="viewIssuePhotos(this.dataset.id)" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold">View Photo</button>
+                    </div>
+                    <span class="shrink-0 ml-auto px-2.5 py-1 rounded-full text-xs font-semibold ${i.status === 'Open' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${escapeHtml(i.status)}</span>
                   </div>
                 </div>
               </div>
@@ -1640,11 +1776,14 @@
     }
 
     window.openNewIssueModal = function() {
+      if (currentUser?.role !== ROLES.UNIT) return;
+      const owner = currentUser.id;
       const units = getScopedUnits();
-      const allVendors = state.users.filter(u => u.role === ROLES.VENDOR);
+      if (!units.length || !getVendorsForUnit(owner).length) {
+        return showToast('No vendor is assigned to this unit. Please contact your administrator.', 'error');
+      }
       const areas = getActiveAreas();
       const pestTypes = getActivePestTypes();
-      let issuePhotoDataUrl = null;
 
       openModal(`
         <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
@@ -1657,7 +1796,7 @@
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">${currentUser.role === ROLES.RM ? 'Select Assigned Unit *' : 'Unit *'}</label>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Unit *</label>
               <select id="issUnit" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm">
                 ${units.map(u => `<option value="${u.id}">${escapeHtml(u.name)} (${escapeHtml(u.region || '')})</option>`).join('')}
               </select>
@@ -1697,47 +1836,38 @@
 
       function populateVendorsForSelectedUnit() {
         const unitId = document.getElementById('issUnit').value;
-        const assignedVendors = getVendorsForUnit(unitId);
-        const list = assignedVendors.length ? assignedVendors : allVendors;
+        const list = getVendorsForUnit(unitId);
         document.getElementById('issVendor').innerHTML = list.map(v => `<option value="${v.id}">${escapeHtml(v.name)}</option>`).join('');
       }
       document.getElementById('issUnit').onchange = populateVendorsForSelectedUnit;
       populateVendorsForSelectedUnit();
 
-      document.getElementById('issPhotoInput').onchange = async (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        showToast('Stamping Date/Time & GPS on Issue Photo...', 'info');
-        issuePhotoDataUrl = await processCameraPhoto(file, 'Issue Evidence');
-        const img = document.getElementById('issPhotoPreview');
-        img.src = issuePhotoDataUrl;
-        img.classList.remove('hidden');
-      };
+      const getPhoto = requiredTrackerPhoto('issPhoto', 'Issue Evidence', 'Stamping Date/Time & GPS on Issue Photo...');
 
       document.getElementById('newIssueForm').onsubmit = (e) => {
         e.preventDefault();
+        if (currentUser?.role !== ROLES.UNIT || currentUser.id !== owner || document.getElementById('issUnit').value !== owner) return;
+        const issuePhotoDataUrl = getPhoto();
         if (!issuePhotoDataUrl) {
           showToast('Issue photo with Date, Time & Location stamp is mandatory.', 'error');
           return;
         }
-        state.issues.unshift({
+        const description = document.getElementById('issDesc').value.trim();
+        if (!description) return showToast('Please enter the issue description.', 'error');
+        if (!saveTrackerRecord('issues', owner, {
           id: uid('iss'),
           unitId: document.getElementById('issUnit').value,
           vendorId: document.getElementById('issVendor').value,
           area: document.getElementById('issArea').value,
           pestType: document.getElementById('issPest').value,
-          description: document.getElementById('issDesc').value.trim(),
+          description,
           createdAt: formatDate(new Date()),
           status: 'Open',
           closedAt: null,
           resolution: '',
           photo: issuePhotoDataUrl,
-          closurePhoto: null,
-          submittedBy: currentUser.name,
-          submittedById: currentUser.id,
-          submittedByRole: currentUser.role
-        });
-        saveState();
+          closurePhoto: null
+        })) return;
         closeModal();
         renderIssues();
         showToast('Issue submitted with stamped photo.');
@@ -1745,9 +1875,9 @@
     };
 
     window.openResolveIssueModal = function(id) {
-      const i = state.issues.find(x => x.id === id);
-      if (!i) return;
-      let closurePhotoDataUrl = null;
+      const i = getScopedIssues().find(x => x.id === id);
+      if (!i || i.status !== 'Open' || !canCloseTracker(false)) return;
+      const owner = currentUser.id;
 
       openModal(`
         <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
@@ -1774,28 +1904,18 @@
         </form>
       `, 'max-w-md');
 
-      document.getElementById('issClosurePhotoInput').onchange = async (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        showToast('Stamping Date/Time & GPS on Closure Photo...', 'info');
-        closurePhotoDataUrl = await processCameraPhoto(file, 'Issue Closure');
-        const img = document.getElementById('issClosurePhotoPreview');
-        img.src = closurePhotoDataUrl;
-        img.classList.remove('hidden');
-      };
+      const getPhoto = requiredTrackerPhoto('issClosurePhoto', 'Issue Closure', 'Stamping Date/Time & GPS on Closure Photo...');
 
       document.getElementById('resolveIssueForm').onsubmit = (e) => {
         e.preventDefault();
+        const closurePhotoDataUrl = getPhoto();
         if (!closurePhotoDataUrl) {
           showToast('Closure proof photo is mandatory.', 'error');
           return;
         }
-        i.status = 'Closed';
-        i.closedAt = formatDate(new Date());
-        i.closedBy = currentUser.name;
-        i.resolution = document.getElementById('resText').value.trim();
-        i.closurePhoto = closurePhotoDataUrl;
-        saveState();
+        const resolution = document.getElementById('resText').value.trim();
+        if (!resolution) return showToast('Please enter a resolution note.', 'error');
+        if (!saveTrackerRecord('issues', owner, i, { resolution, closurePhoto: closurePhotoDataUrl })) return;
         closeModal();
         renderIssues();
         showToast('Issue closed with stamped photo.');
@@ -1803,7 +1923,7 @@
     };
 
     window.viewIssuePhotos = function(id) {
-      const i = state.issues.find(x => x.id === id);
+      const i = getScopedIssues().find(x => x.id === id);
       if (!i) return;
       openModal(`
         <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
@@ -1813,11 +1933,11 @@
         <div class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4 overflow-y-auto">
           <div>
             <div class="text-xs font-bold text-slate-700 mb-2">Submitted Issue Photo</div>
-            ${i.photo ? `<img src="${i.photo}" class="w-full rounded-xl border border-slate-200" />` : '<div class="p-8 bg-slate-100 rounded-xl text-center text-xs text-slate-400">No photo</div>'}
+            ${i.photo ? `<img src="${escapeHtml(i.photo)}" class="w-full rounded-xl border border-slate-200" />` : '<div class="p-8 bg-slate-100 rounded-xl text-center text-xs text-slate-400">No photo</div>'}
           </div>
           <div>
             <div class="text-xs font-bold text-slate-700 mb-2">Closure Proof Photo</div>
-            ${i.closurePhoto ? `<img src="${i.closurePhoto}" class="w-full rounded-xl border border-slate-200" />` : '<div class="p-8 bg-slate-100 rounded-xl text-center text-xs text-slate-400">Pending closure</div>'}
+            ${i.closurePhoto ? `<img src="${escapeHtml(i.closurePhoto)}" class="w-full rounded-xl border border-slate-200" />` : `<div class="p-8 bg-slate-100 rounded-xl text-center text-xs text-slate-400">${i.status === 'Closed' ? 'No photo' : 'Pending closure'}</div>`}
           </div>
         </div>
       `, 'max-w-3xl');
@@ -1833,10 +1953,12 @@
         return true;
       });
 
-      const canCreate = [ROLES.VENDOR, ROLES.ADMIN].includes(currentUser.role);
-      const canClose = [ROLES.UNIT, ROLES.ADMIN].includes(currentUser.role);
+      const canCreate = currentUser.role === ROLES.VENDOR;
+      const canClose = canCloseTracker(true);
       const btnSubmitAudit = getBtnCfg('submitAudit', '+ Submit Vendor Audit');
-      const btnCloseAudit = getBtnCfg('closeAudit', 'Record Closure');
+      const btnCloseAudit = getBtnCfg('closeAudit', 'Review & Close');
+      const closeLabel = currentUser.role === ROLES.ADMIN && btnCloseAudit.label === 'Review & Close'
+        ? 'Resolve & Close' : btnCloseAudit.label;
 
       let html = '';
       if (currentUser.role === ROLES.PAN_INDIA) {
@@ -1878,15 +2000,14 @@
             const vendor = getUserById(a.vendorId);
             const age = calcAgeDays(a.createdAt);
             const isEscalated = a.status === 'Open' && age > 30;
-            const hasPhotos = Boolean(a.photo || a.closurePhoto);
             return `
               <div class="bg-white rounded-2xl border ${isEscalated ? 'border-rose-300 ring-1 ring-rose-200' : 'border-slate-200'} p-4 sm:p-5 shadow-xs">
-                <div class="flex flex-wrap items-start justify-between gap-3">
-                  <div class="space-y-1">
+                <div class="space-y-3">
+                  <div class="space-y-1 min-w-0 break-words">
                     <div class="flex flex-wrap items-center gap-2">
                       <span class="font-bold text-slate-900 text-sm">${escapeHtml(unit ? unit.name : 'Unknown Unit')}</span>
                       <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700">${escapeHtml(a.area)}</span>
-                      <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-100 text-sky-800">${escapeHtml(a.pestType)}</span>
+                      ${a.pestType ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-100 text-sky-800">${escapeHtml(a.pestType)}</span>` : ''}
                       ${isEscalated ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-600 text-white">ESCALATED (30+ DAYS • ${age}d)</span>` : ''}
                     </div>
                     <p class="text-sm text-slate-700">${escapeHtml(a.findings)}</p>
@@ -1897,10 +2018,12 @@
                     </div>
                     ${a.correctiveAction ? `<div class="mt-2 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900"><strong>Corrective Action:</strong> ${escapeHtml(a.correctiveAction)}</div>` : ''}
                   </div>
-                  <div class="flex items-center gap-2 shrink-0 flex-wrap">
-                    ${hasPhotos ? `<button onclick="viewAuditPhotos('${a.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold">View Photos</button>` : ''}
-                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${a.status === 'Open' ? 'bg-sky-100 text-sky-800' : 'bg-emerald-100 text-emerald-800'}">${a.status}</span>
-                    ${canClose && a.status === 'Open' && btnCloseAudit.visible ? `<button onclick="openCloseAuditModal('${a.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">${escapeHtml(btnCloseAudit.label)}</button>` : ''}
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0 flex-wrap">
+                      <button data-id="${escapeHtml(a.id)}" onclick="viewAuditPhotos(this.dataset.id)" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold">View</button>
+                      ${canClose && a.status === 'Open' && btnCloseAudit.visible ? `<button data-id="${escapeHtml(a.id)}" onclick="openCloseAuditModal(this.dataset.id)" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">${escapeHtml(closeLabel)}</button>` : ''}
+                    </div>
+                    <span class="shrink-0 ml-auto px-2.5 py-1 rounded-full text-xs font-semibold ${a.status === 'Open' ? 'bg-sky-100 text-sky-800' : 'bg-emerald-100 text-emerald-800'}">${escapeHtml(a.status)}</span>
                   </div>
                 </div>
               </div>
@@ -1912,11 +2035,12 @@
     }
 
     window.openNewAuditModal = function() {
+      if (currentUser?.role !== ROLES.VENDOR) return;
+      const owner = currentUser.id;
       const units = getScopedUnits();
-      const vendors = currentUser.role === ROLES.VENDOR ? [currentUser] : state.users.filter(u => u.role === ROLES.VENDOR);
+      if (!units.length) return showToast('No units are assigned to your account.', 'error');
+      const vendors = [currentUser];
       const areas = getActiveAreas();
-      const pestTypes = getActivePestTypes();
-      let auditPhotoDataUrl = null;
 
       openModal(`
         <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
@@ -1940,16 +2064,10 @@
                 ${vendors.map(v => `<option value="${v.id}">${escapeHtml(v.name)}</option>`).join('')}
               </select>
             </div>
-            <div>
+            <div class="sm:col-span-2">
               <label class="block text-xs font-semibold text-slate-600 mb-1">Area *</label>
               <select id="audArea" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm">
                 ${areas.map(a => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join('')}
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Pest / Risk Category *</label>
-              <select id="audPest" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm">
-                ${pestTypes.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('')}
               </select>
             </div>
           </div>
@@ -1969,40 +2087,31 @@
         </form>
       `);
 
-      document.getElementById('audPhotoInput').onchange = async (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        showToast('Stamping Date/Time & GPS on Audit Photo...', 'info');
-        auditPhotoDataUrl = await processCameraPhoto(file, 'Audit Finding');
-        const img = document.getElementById('audPhotoPreview');
-        img.src = auditPhotoDataUrl;
-        img.classList.remove('hidden');
-      };
+      const getPhoto = requiredTrackerPhoto('audPhoto', 'Audit Finding', 'Stamping Date/Time & GPS on Audit Photo...');
 
       document.getElementById('newAuditForm').onsubmit = (e) => {
         e.preventDefault();
+        if (currentUser?.role !== ROLES.VENDOR || currentUser.id !== owner || document.getElementById('audVendor').value !== owner) return;
+        const auditPhotoDataUrl = getPhoto();
         if (!auditPhotoDataUrl) {
           showToast('Audit photo with Date, Time & Location stamp is mandatory.', 'error');
           return;
         }
-        state.audits.unshift({
+        const findings = document.getElementById('audFindings').value.trim();
+        if (!findings) return showToast('Please enter the audit findings.', 'error');
+        if (!saveTrackerRecord('audits', owner, {
           id: uid('aud'),
-          submittedBy: currentUser.name,
-          submittedById: currentUser.id,
-          submittedByRole: currentUser.role,
           unitId: document.getElementById('audUnit').value,
           vendorId: document.getElementById('audVendor').value,
           area: document.getElementById('audArea').value,
-          pestType: document.getElementById('audPest').value,
-          findings: document.getElementById('audFindings').value.trim(),
+          findings,
           createdAt: formatDate(new Date()),
           status: 'Open',
           closedAt: null,
           correctiveAction: '',
           photo: auditPhotoDataUrl,
           closurePhoto: null
-        });
-        saveState();
+        })) return;
         closeModal();
         renderSidebar();
         renderAudits();
@@ -2011,16 +2120,19 @@
     };
 
     window.openCloseAuditModal = function(id) {
-      const a = state.audits.find(x => x.id === id);
-      if (!a) return;
-      let closurePhotoDataUrl = null;
+      const a = getScopedAudits().find(x => x.id === id);
+      if (!a || a.status !== 'Open' || !canCloseTracker(true)) return;
+      const owner = currentUser.id;
 
       openModal(`
         <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-          <h3 class="font-bold text-slate-900">Record Corrective Action & Close Audit</h3>
+          <h3 class="font-bold text-slate-900">Review & Close Audit</h3>
           <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
         </div>
         <form id="closeAuditForm" class="p-6 space-y-4 overflow-y-auto">
+          ${trackerDetails(a, true)}
+          ${a.photo ? `<div><div class="text-xs font-bold text-slate-700 mb-2">Audit Finding Photo</div>
+            <img src="${escapeHtml(a.photo)}" alt="Audit finding" class="w-full max-h-48 object-contain rounded-xl border border-slate-200" /></div>` : ''}
           <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-800">
             Closure photo (Date, Time & GPS stamped) and corrective action note are mandatory.
           </div>
@@ -2035,33 +2147,23 @@
           </div>
           <div class="flex justify-end gap-2">
             <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-medium">Cancel</button>
-            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold">Close Audit</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold">Resolve & Close</button>
           </div>
         </form>
       `, 'max-w-md');
 
-      document.getElementById('audClosurePhotoInput').onchange = async (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        showToast('Stamping Date/Time & GPS on Audit Closure Photo...', 'info');
-        closurePhotoDataUrl = await processCameraPhoto(file, 'Audit Closure');
-        const img = document.getElementById('audClosurePhotoPreview');
-        img.src = closurePhotoDataUrl;
-        img.classList.remove('hidden');
-      };
+      const getPhoto = requiredTrackerPhoto('audClosurePhoto', 'Audit Closure', 'Stamping Date/Time & GPS on Audit Closure Photo...');
 
       document.getElementById('closeAuditForm').onsubmit = (e) => {
         e.preventDefault();
+        const closurePhotoDataUrl = getPhoto();
         if (!closurePhotoDataUrl) {
           showToast('Closure proof photo is mandatory.', 'error');
           return;
         }
-        a.status = 'Closed';
-        a.closedAt = formatDate(new Date());
-        a.closedBy = currentUser.name;
-        a.correctiveAction = document.getElementById('audAction').value.trim();
-        a.closurePhoto = closurePhotoDataUrl;
-        saveState();
+        const correctiveAction = document.getElementById('audAction').value.trim();
+        if (!correctiveAction) return showToast('Please enter a corrective action note.', 'error');
+        if (!saveTrackerRecord('audits', owner, a, { correctiveAction, closurePhoto: closurePhotoDataUrl })) return;
         closeModal();
         renderSidebar();
         renderAudits();
@@ -2070,21 +2172,22 @@
     };
 
     window.viewAuditPhotos = function(id) {
-      const a = state.audits.find(x => x.id === id);
+      const a = getScopedAudits().find(x => x.id === id);
       if (!a) return;
       openModal(`
         <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-          <h3 class="font-bold text-slate-900">Audit Stamped Photos</h3>
+          <h3 class="font-bold text-slate-900">Audit Details</h3>
           <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
         </div>
         <div class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4 overflow-y-auto">
+          <div class="sm:col-span-2 min-w-0">${trackerDetails(a, true)}</div>
           <div>
             <div class="text-xs font-bold text-slate-700 mb-2">Audit Finding Photo</div>
-            ${a.photo ? `<img src="${a.photo}" class="w-full rounded-xl border border-slate-200" />` : '<div class="p-8 bg-slate-100 rounded-xl text-center text-xs text-slate-400">No photo</div>'}
+            ${a.photo ? `<img src="${escapeHtml(a.photo)}" class="w-full rounded-xl border border-slate-200" />` : '<div class="p-8 bg-slate-100 rounded-xl text-center text-xs text-slate-400">No photo</div>'}
           </div>
           <div>
             <div class="text-xs font-bold text-slate-700 mb-2">Closure Proof Photo</div>
-            ${a.closurePhoto ? `<img src="${a.closurePhoto}" class="w-full rounded-xl border border-slate-200" />` : '<div class="p-8 bg-slate-100 rounded-xl text-center text-xs text-slate-400">Pending closure</div>'}
+            ${a.closurePhoto ? `<img src="${escapeHtml(a.closurePhoto)}" class="w-full rounded-xl border border-slate-200" />` : `<div class="p-8 bg-slate-100 rounded-xl text-center text-xs text-slate-400">${a.status === 'Closed' ? 'No photo' : 'Pending closure'}</div>`}
           </div>
         </div>
       `, 'max-w-3xl');
@@ -2298,7 +2401,8 @@
                 <strong>${escapeHtml(u ? u.name : 'Unknown')} (${escapeHtml(u ? u.region : '')}) — ${escapeHtml(i.area)} / ${escapeHtml(i.pestType)}</strong>
                 <span class="badge">${escapeHtml(i.status)}</span>
               </div>
-              <div class="meta">Vendor: <b>${escapeHtml(v ? v.name : '—')}</b> | Raised: <b>${escapeHtml(formatDisplayDate(i.createdAt))}</b>${i.closedAt ? ` | Closed: <b>${escapeHtml(formatDisplayDate(i.closedAt))}</b>` : ''} | By: <b>${escapeHtml(i.submittedBy || '—')}</b></div>
+              <div class="meta">Vendor: <b>${escapeHtml(v ? v.name : '—')}</b> | Raised: <b>${escapeHtml(formatDisplayDate(i.createdAt))}</b>${i.closedAt ? ` | Closed: <b>${escapeHtml(formatDisplayDate(i.closedAt))}</b>` : ''}</div>
+              <div class="meta">Submitted by: <b>${escapeHtml(trackerSubmitter(i, false))}</b> | Close by: <b>${escapeHtml(trackerCloser(i) || '—')}</b></div>
               <div class="meta"><b>Description:</b> ${escapeHtml(i.description)}</div>
               ${i.resolution ? `<div class="meta ok"><b>Resolution:</b> ${escapeHtml(i.resolution)}</div>` : ''}
               <div class="photos">
@@ -2318,10 +2422,11 @@
           return `
             <div class="card">
               <div class="card-head">
-                <strong>${escapeHtml(u ? u.name : 'Unknown')} (${escapeHtml(u ? u.region : '')}) — ${escapeHtml(a.area)} / ${escapeHtml(a.pestType)}</strong>
+                <strong>${escapeHtml(u ? u.name : 'Unknown')} (${escapeHtml(u ? u.region : '')}) — ${escapeHtml(a.area)}${a.pestType ? ' / ' + escapeHtml(a.pestType) : ''}</strong>
                 <span class="badge">${escapeHtml(a.status)}</span>
               </div>
               <div class="meta">Auditor (Vendor): <b>${escapeHtml(v ? v.name : '—')}</b> | Posted: <b>${escapeHtml(formatDisplayDate(a.createdAt))}</b>${a.closedAt ? ` | Closed: <b>${escapeHtml(formatDisplayDate(a.closedAt))}</b>` : ''}</div>
+              <div class="meta">Submitted by: <b>${escapeHtml(trackerSubmitter(a, true))}</b> | Close by: <b>${escapeHtml(trackerCloser(a) || '—')}</b></div>
               <div class="meta"><b>Audit Findings:</b> ${escapeHtml(a.findings)}</div>
               ${a.correctiveAction ? `<div class="meta ok"><b>Corrective Action:</b> ${escapeHtml(a.correctiveAction)}</div>` : ''}
               <div class="photos">
@@ -2646,7 +2751,7 @@
             if (!parsed.users || !parsed.schedules) throw new Error('Invalid backup format');
             if (!parsed.defaultUiConfig) parsed.defaultUiConfig = getDefaultUiConfig();
             if (!parsed.userUiConfigs) parsed.userUiConfigs = {};
-            state = parsed;
+            state = updateTrackerLabels(parsed);
             saveState();
             renderDemoAccounts();
             renderAdmin();
@@ -2921,10 +3026,9 @@
           serviceDone: 'Schedules: Service Done Button',
           notDone: 'Schedules: Service Missed Button',
           reportIssue: 'Issues: Unit Report Issue Button',
-          rmReportIssue: 'Issues: RM Submit Issue Button',
           resolveIssue: 'Issues: Resolve & Close Button',
           submitAudit: 'Audits: Submit Vendor Audit Button',
-          closeAudit: 'Audits: Record Closure Button'
+          closeAudit: 'Audit: Review & Close Button'
         };
         bodyHtml = `
           <div class="mb-4">
@@ -3360,10 +3464,10 @@
             source:audit ? data.audits : data.issues,
             columns:[...common,[audit?'Audit date':'Raised on',19,'date'],['Status',15],['Closed on',19,'date'],
               ['Area',26],[audit?'Pest or risk':'Pest type',20],[audit?'Audit findings and recommendations':'Issue description',53],
-              ['Submitted by',34],[audit?'Corrective action':'Resolution',48],['Closed by',32],...photos],
+              ['Submitted by',34],[audit?'Corrective action':'Resolution',48],['Close by',32],...photos],
             values:(row,u,v) => [dateNumber(row.createdAt),row.status,dateNumber(row.closedAt),
-              row.area,row.pestType,audit ? row.findings : row.description,
-              row.submittedBy || (audit ? v : u.name),audit ? row.correctiveAction : row.resolution,row.closedBy || ''],
+              row.area,row.pestType || '',audit ? row.findings : row.description,
+              trackerSubmitter(row,audit),audit ? row.correctiveAction : row.resolution,trackerCloser(row)],
             images:row => [[audit?'Audit finding':'Issue',row.photo],['Closure',row.closurePhoto]]
           };
         }
